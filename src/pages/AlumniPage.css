@@ -231,6 +231,9 @@
 }
 .al-date-clear:hover { background: rgba(148,163,184,0.12); }
 @media (max-width: 520px) {
+  .al-filter-row { flex-direction: column; align-items: stretch; }
   .al-filter-field { justify-content: space-between; }
+  .al-filter-field > span { min-width: 96px; }
+  .al-date-clear { align-self: flex-start; }
   .al-filter-text, .al-filter-date { flex: 1; min-width: 0; }
 }
