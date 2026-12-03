@@ -209,3 +209,28 @@
   .al-toolbar { flex-direction: column; align-items: stretch; }
   .al-count { margin-right: 0; text-align: center; }
 }
+
+/* ── filter row: last name + leaving date range ── */
+.al-filter-row { margin-top: 10px; }
+.al-filter-field { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #94a3b8; font-weight: 600; }
+.al-filter-text,
+.al-filter-date {
+  padding: 7px 10px; border-radius: 10px;
+  border: 1.5px solid rgba(148,163,184,0.25);
+  background: rgba(15,20,30,0.8); color: #e2e8f0;
+  font-size: 13px; font-family: inherit; outline: none;
+  color-scheme: dark;
+}
+.al-filter-text { min-width: 150px; }
+.al-filter-text:focus,
+.al-filter-date:focus { border-color: #64748b; box-shadow: 0 0 0 3px rgba(100,116,139,0.15); }
+.al-date-clear {
+  padding: 6px 12px; border-radius: 10px; cursor: pointer;
+  border: 1px solid rgba(148,163,184,0.3); background: transparent;
+  color: #cbd5e1; font-size: 12.5px; font-family: inherit;
+}
+.al-date-clear:hover { background: rgba(148,163,184,0.12); }
+@media (max-width: 520px) {
+  .al-filter-field { justify-content: space-between; }
+  .al-filter-text, .al-filter-date { flex: 1; min-width: 0; }
+}

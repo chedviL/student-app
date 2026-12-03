@@ -11,6 +11,7 @@ import { diffStudent } from "../utils/studentHelpers";
 import { graduateStudent } from "../api/alumniApi";
 import type { Student } from "../types/student";
 import "./DatabasePage.css";
+import { looksLikePhone, matchesPhone, matchesEmail } from "../utils/searchHelpers";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { useDialog } from "../hooks/useDialog";
 import { useToast } from "../context/ToastContext";
@@ -374,7 +375,15 @@ export default function DatabasePage() {
     if (communityFilter.size) list = list.filter((s) => communityFilter.has(s.community || ""));
     if (cityFilter)           list = list.filter((s) => (s.city || "").includes(cityFilter));
     if (boardingFilter.size)  list = list.filter((s) => boardingFilter.has(s.boarding || ""));
-    if (query.trim().length >= 1) {
+    if (query.trim().length >= 1 && looksLikePhone(query)) {
+      // מספר (טלפון או ת"ז): משווים ספרות בלבד, בלי תלות במקפים, רווחים או ‎+972
+      const digits = query.replace(/\D/g, "");
+      list = list.filter(
+        (s) =>
+          (s.passportOrId || "").replace(/\D/g, "").includes(digits) ||
+          matchesPhone(query, [s.homePhone, s.fatherPhone, s.motherPhone, s.contactPhone])
+      );
+    } else if (query.trim().length >= 1) {
       // פצל לפי רווחים, הסר ריקים — כל מילה חייבת להיות תת-מחרוזת באחד מהשדות
       const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
       const fullName = (s: Student) =>
@@ -394,7 +403,8 @@ export default function DatabasePage() {
             ln.includes(w) ||
             id.includes(w) ||
             full.includes(w) ||
-            fullR.includes(w)
+            fullR.includes(w) ||
+            matchesEmail(w, s.email)
         );
       });
     }
@@ -530,7 +540,7 @@ export default function DatabasePage() {
             <div className="db-toolbar-row">
               <input
                 className="db-search"
-                placeholder="חיפוש לפי שם או ת״ז..."
+                placeholder="חיפוש לפי שם, ת״ז, טלפון או מייל..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
