@@ -8,6 +8,7 @@ import { useAlumni } from "../context/AlumniContext";
 import { updateAlumnus } from "../api/alumniApi";
 import type { Alumni } from "../types/student";
 import "./AlumniPage.css";
+import { toIsoDate, inDateRange } from "../utils/searchHelpers";
 import "./DatabasePage.css";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { useDialog } from "../hooks/useDialog";
@@ -258,7 +259,9 @@ export default function AlumniPage() {
   const navigate = useNavigate();
 
   const [query, setQuery] = usePersistentState("view:alumni:query", "");
-  const [sortBy, setSortBy] = usePersistentState<"lastNameAsc" | "classNameAsc" | "classThenName">("view:alumni:sortBy", "lastNameAsc");
+  const [sortBy, setSortBy] = usePersistentState<"lastNameAsc" | "classNameAsc" | "classThenName" | "graduatedDesc" | "graduatedAsc">("view:alumni:sortBy", "lastNameAsc");
+  const [graduatedFrom, setGraduatedFrom] = usePersistentState("view:alumni:graduatedFrom", "");
+  const [graduatedTo, setGraduatedTo] = usePersistentState("view:alumni:graduatedTo", "");
   const [lastNameFilter, setLastNameFilter] = usePersistentState("view:alumni:lastNameFilter", "");
   const [firstNameFilter, setFirstNameFilter] = usePersistentState("view:alumni:firstNameFilter", "");
   const [classFilter, setClassFilter] = usePersistentState<Set<string>>("view:alumni:classFilter", new Set());
@@ -286,7 +289,7 @@ export default function AlumniPage() {
   // typing stays responsive: the heavy filtering follows the input a moment later
   const deferredQuery = useDeferredValue(query);
   // gentle fade of the rows when a filter or the sort changes (not on every keystroke)
-  const rowsRef = useFadeOnChange<HTMLTableSectionElement>(JSON.stringify([sortBy, lastNameFilter, firstNameFilter, [...classFilter], [...communityFilter], cityFilter, [...boardingFilter], [...tuitionStatusFilter], [...paymentMethodFilter]]));
+  const rowsRef = useFadeOnChange<HTMLTableSectionElement>(JSON.stringify([sortBy, graduatedFrom, graduatedTo, lastNameFilter, firstNameFilter, [...classFilter], [...communityFilter], cityFilter, [...boardingFilter], [...tuitionStatusFilter], [...paymentMethodFilter]]));
   const displayed = useMemo(() => {
     const query = deferredQuery;
     let list = localAlumni;
@@ -298,6 +301,7 @@ export default function AlumniPage() {
     if (boardingFilter.size)      list = list.filter((a) => boardingFilter.has(a.boarding || ""));
     if (tuitionStatusFilter.size) list = list.filter((a) => tuitionStatusFilter.has(a.paymentStatusNotes || ""));
     if (paymentMethodFilter.size) list = list.filter((a) => paymentMethodFilter.has(a.paymentMethod || ""));
+    if (graduatedFrom || graduatedTo) list = list.filter((a) => inDateRange(toIsoDate(a.graduatedAt), graduatedFrom, graduatedTo));
     if (query.trim().length >= 1) {
       const q = query.trim().toLowerCase();
       list = list.filter(
@@ -311,11 +315,18 @@ export default function AlumniPage() {
     list = [...list].sort((a, b) => {
       if (sortBy === "lastNameAsc")  return cmp(a.lastName || "", b.lastName || "");
       if (sortBy === "classNameAsc") return cmp(a.className || "", b.className || "");
+      if (sortBy === "graduatedDesc" || sortBy === "graduatedAsc") {
+        // תאריך חסר תמיד בסוף הרשימה
+        const da = toIsoDate(a.graduatedAt), db = toIsoDate(b.graduatedAt);
+        if (!da || !db) return (da ? 0 : 1) - (db ? 0 : 1) || cmp(a.lastName || "", b.lastName || "");
+        const d = sortBy === "graduatedDesc" ? db.localeCompare(da) : da.localeCompare(db);
+        return d !== 0 ? d : cmp(a.lastName || "", b.lastName || "");
+      }
       const cc = cmp(a.className || "", b.className || "");
       return cc !== 0 ? cc : cmp(a.lastName || "", b.lastName || "");
     });
     return list;
-  }, [localAlumni, deferredQuery, lastNameFilter, firstNameFilter, classFilter, communityFilter, cityFilter, boardingFilter, tuitionStatusFilter, paymentMethodFilter, sortBy]);
+  }, [localAlumni, deferredQuery, lastNameFilter, firstNameFilter, classFilter, communityFilter, cityFilter, boardingFilter, tuitionStatusFilter, paymentMethodFilter, graduatedFrom, graduatedTo, sortBy]);
 
   // ── stats ──
   const stats = useMemo(() => {
@@ -340,6 +351,7 @@ export default function AlumniPage() {
 
   const activeFilters =
     [lastNameFilter, firstNameFilter, cityFilter].filter(Boolean).length +
+    (graduatedFrom || graduatedTo ? 1 : 0) +
     classFilter.size + communityFilter.size + boardingFilter.size +
     tuitionStatusFilter.size + paymentMethodFilter.size;
 
@@ -348,6 +360,7 @@ export default function AlumniPage() {
     setClassFilter(new Set()); setCommunityFilter(new Set());
     setCityFilter(""); setBoardingFilter(new Set());
     setTuitionStatusFilter(new Set()); setPaymentMethodFilter(new Set());
+    setGraduatedFrom(""); setGraduatedTo("");
   }
 
   function handleExportToExcel() {
@@ -410,6 +423,8 @@ export default function AlumniPage() {
                 <option value="lastNameAsc">מיון: שם משפחה א-ת</option>
                 <option value="classNameAsc">מיון: שיעור</option>
                 <option value="classThenName">מיון: שיעור + משפחה</option>
+                <option value="graduatedDesc">מיון: תאריך עזיבה (מהחדש לישן)</option>
+                <option value="graduatedAsc">מיון: תאריך עזיבה (מהישן לחדש)</option>
               </select>
               <span className="al-count">
                 מציג <strong>{displayed.length}</strong> מתוך {localAlumni.length}
@@ -422,6 +437,48 @@ export default function AlumniPage() {
               <button className="al-export-btn" onClick={() => setShowExportModal(true)}>
                 <Download size={15} /> ייצוא
               </button>
+            </div>
+            <div className="al-toolbar-row al-filter-row">
+              <label className="al-filter-field">
+                <span>שם משפחה</span>
+                <input
+                  className="al-filter-text"
+                  list="al-lastname-options"
+                  placeholder="כל המשפחות"
+                  value={lastNameFilter}
+                  onChange={(e) => setLastNameFilter(e.target.value)}
+                />
+                <datalist id="al-lastname-options">
+                  {lastNameOptions.map((n) => <option key={n} value={n} />)}
+                </datalist>
+              </label>
+              <label className="al-filter-field">
+                <span>תאריך עזיבה מ-</span>
+                <input
+                  type="date"
+                  className="al-filter-date"
+                  aria-label="תאריך עזיבה מתאריך"
+                  value={graduatedFrom}
+                  max={graduatedTo || undefined}
+                  onChange={(e) => setGraduatedFrom(e.target.value)}
+                />
+              </label>
+              <label className="al-filter-field">
+                <span>עד</span>
+                <input
+                  type="date"
+                  className="al-filter-date"
+                  aria-label="תאריך עזיבה עד תאריך"
+                  value={graduatedTo}
+                  min={graduatedFrom || undefined}
+                  onChange={(e) => setGraduatedTo(e.target.value)}
+                />
+              </label>
+              {(graduatedFrom || graduatedTo) && (
+                <button className="al-date-clear" onClick={() => { setGraduatedFrom(""); setGraduatedTo(""); }}>
+                  ✕ נקה תאריכים
+                </button>
+              )}
             </div>
           </div>
         )}
