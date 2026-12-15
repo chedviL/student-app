@@ -1,0 +1,74 @@
+/* "עזב" dialog — same warm palette as the student card */
+.grad-backdrop {
+  position: fixed; inset: 0; z-index: 400;
+  background: rgba(0, 0, 0, 0.5);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+}
+.grad-card {
+  background: #fffdf8; border: 1px solid #d9b980; border-radius: 22px;
+  padding: 26px 24px; width: 420px; max-width: 100%;
+  text-align: center; direction: rtl;
+  box-shadow: 0 20px 50px rgba(92, 53, 23, 0.2);
+  max-height: calc(100vh - 32px); overflow-y: auto;
+}
+.grad-card:focus { outline: none; }
+.grad-title { margin: 0 0 6px; font-size: 20px; font-weight: 900; color: #5b331a; }
+.grad-name { color: #5b331a; margin: 0 0 14px; font-size: 15px; }
+.grad-planned {
+  display: inline-flex; align-items: center; gap: 6px;
+  margin: 0 0 14px; padding: 6px 12px; border-radius: 999px;
+  background: #fff4df; border: 1px solid #ecc98a; color: #8a5414;
+  font-size: 13.5px; font-weight: 700;
+}
+.grad-label { display: block; font-size: 12px; font-weight: 700; color: #8b6544; margin-bottom: 6px; text-align: right; }
+.grad-date {
+  width: 100%; box-sizing: border-box; padding: 9px 12px; border-radius: 10px;
+  border: 1.5px solid #e7d4af; background: #fffdf8; color: #3a1e08;
+  font-size: 14px; font-family: inherit; outline: none; direction: ltr;
+}
+.grad-date:focus { border-color: #c8863f; box-shadow: 0 0 0 3px rgba(200, 134, 63, 0.18); }
+.grad-explain {
+  margin: 12px 0 0; padding: 10px 12px; border-radius: 10px;
+  font-size: 13.5px; line-height: 1.6; text-align: right;
+}
+.grad-explain--future { background: #fff4df; border: 1px solid #f0d6a6; color: #6b3f12; }
+.grad-explain--now { background: #eef3fb; border: 1px solid #cfdcf1; color: #1f3f73; }
+.grad-error { color: #b00020; margin: 12px 0 0; font-size: 14px; }
+.grad-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+.grad-btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px; border-radius: 12px; font-size: 14.5px; font-weight: 700;
+  font-family: inherit; cursor: pointer;
+  background: #f5f5f5; color: #555; border: 1px solid #d9b980;
+}
+.grad-btn:focus-visible { outline: 2px solid #c8863f; outline-offset: 2px; }
+.grad-btn:disabled { cursor: not-allowed; opacity: 0.55; }
+.grad-btn--primary { background: linear-gradient(180deg, #1565c0, #0d47a1); color: #fff; border: none; }
+.grad-btn--future { background: linear-gradient(180deg, #b87528, #8f5718); color: #fff; }
+.grad-btn--primary:disabled { background: #e0e0e0; color: #999; opacity: 1; }
+.grad-btn--danger { background: #fff; color: #b3261e; border-color: #e8b4ae; }
+
+/* banner on the student card */
+.grad-banner {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 14px; padding: 10px 14px; border-radius: 14px;
+  background: #fff4df; border: 1px solid #ecc98a; color: #6b3f12;
+  font-size: 14px; direction: rtl;
+}
+.grad-banner b { color: #5b331a; }
+.grad-banner-btn {
+  margin-inline-start: auto; padding: 5px 12px; border-radius: 10px;
+  border: 1px solid #d9a24e; background: #fffdf8; color: #8a5414;
+  font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;
+}
+.grad-banner-btn:focus-visible { outline: 2px solid #c8863f; outline-offset: 2px; }
+
+/* chip in the database list */
+.grad-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  background: #fff4df; border: 1px solid #ecc98a; color: #8a5414;
+  font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;
+}
+.grad-chip:focus-visible { outline: 2px solid #c8863f; outline-offset: 2px; }

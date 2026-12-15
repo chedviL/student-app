@@ -30,6 +30,8 @@ export interface Student {
   tuitionCurrency: string | null;
   siblings: string;
   tuitionStartDate: string | null;  // date in DB — Supabase returns YYYY-MM-DD string or null
+  /** Future leaving date (YYYY-MM-DD): on that day the student moves to alumni automatically. */
+  plannedGraduationDate?: string | null;
   dueDateNote: string;
   paymentMethod: string;
   paymentStatusNotes: string;

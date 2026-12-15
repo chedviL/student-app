@@ -38,6 +38,7 @@ function mapRow(row: Record<string, unknown>): Student {
     tuitionCurrency: row.tuition_currency ? String(row.tuition_currency) : null,
     // tuition_start_date is type date in DB — Supabase returns YYYY-MM-DD string or null
     tuitionStartDate: row.tuition_start_date ? String(row.tuition_start_date) : null,
+    plannedGraduationDate: row.planned_graduation_date ? String(row.planned_graduation_date) : null,
     siblings: s(row.siblings),
     dueDateNote: s(row.due_date_note),
     paymentMethod: s(row.payment_method),
@@ -98,6 +99,9 @@ export function mapToRow(student: Partial<Student>): Record<string, unknown> {
         : student.tuitionStartDate === ""
           ? null
           : student.tuitionStartDate,
+    // undefined → not sent; "" or null → cleared (cancel a planned leaving date)
+    planned_graduation_date:
+      student.plannedGraduationDate === undefined ? undefined : student.plannedGraduationDate || null,
     due_date_note: student.dueDateNote,
     payment_method: student.paymentMethod,
     payment_status_notes: student.paymentStatusNotes,
