@@ -1,19 +1,20 @@
 import { useMemo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate, useParams } from "react-router-dom";
-import { Pencil, X, Check, Loader2, GraduationCap, ChevronLeft } from "lucide-react";
+import { Pencil, X, Check, Loader2, GraduationCap, ChevronLeft, CalendarClock } from "lucide-react";
 import { useStudents } from "../context/StudentsContext";
 import { useAlumni } from "../context/AlumniContext";
 import { updateStudent } from "../api/studentsApi";
 import { diffStudent } from "../utils/studentHelpers";
-import { graduateStudent } from "../api/alumniApi";
-import type { Student } from "../types/student";
+import type { Alumni, Student } from "../types/student";
+import GraduateDialog from "../components/students/GraduateDialog";
+import { fmtIsoDate } from "../utils/graduation";
 import { useStudentTuition } from "../hooks/useStudentTuition";
 import { TuitionModal } from "../components/tuition/TuitionModal";
 import { formatDate } from "../utils/dateHelpers";
 import "./SearchStudentPage.css";
+import "../components/students/GraduateDialog.css";
 import { useGoBack } from '../hooks/useGoBack';
-import { useDialog } from '../hooks/useDialog';
 import { useToast } from "../context/ToastContext";
 import { SkeletonProfile } from "../components/common/Skeleton";
 
@@ -124,11 +125,7 @@ export default function StudentCardPage() {
   const [saving, setSaving]           = useState(false);
   const [saveError, setSaveError]     = useState("");
   const toast = useToast();
-  const [graduateConfirm, setGraduateConfirm] = useState(false);
-  const [graduating, setGraduating]           = useState(false);
-  const [graduateError, setGraduateError]     = useState("");
-  const [graduateDate, setGraduateDate]       = useState("");
-  const graduateDialogRef = useDialog(() => { if (!graduating) setGraduateConfirm(false); }, graduateConfirm);
+  const [graduateOpen, setGraduateOpen]       = useState(false);
   const [showTuition, setShowTuition]         = useState(false);
 
   const student = useMemo(
@@ -206,22 +203,22 @@ export default function StudentCardPage() {
     }
   }
 
-  async function handleGraduate() {
+  function handleMoved(alumnus: Alumni) {
     if (!student) return;
-    if (!graduateDate) { setGraduateError("יש להזין תאריך עזיבה"); return; }
-    setGraduating(true);
-    setGraduateError("");
-    try {
-      const alumnus = await graduateStudent(student.id, graduateDate);
-      removeLocal(student.id);
-      addAlumniLocal(alumnus);
-      toast.success(`${student.lastName} ${student.firstName} הועבר לרשימת הבוגרים`);
-      navigate("/database");
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "שגיאה בהעברה";
-      setGraduateError(msg.includes("כפילות") || msg.includes("unique") ? "בוגר עם ת״ז זו כבר קיים" : msg);
-      setGraduating(false);
-    }
+    removeLocal(student.id);
+    addAlumniLocal(alumnus);
+    toast.success(`${student.lastName} ${student.firstName} הועבר לרשימת הבוגרים`);
+    navigate("/database");
+  }
+
+  function handleScheduled(updated: Student) {
+    updateLocal(updated);
+    setGraduateOpen(false);
+    toast.success(
+      updated.plannedGraduationDate
+        ? `נקבעה עזיבה ל-${fmtIsoDate(updated.plannedGraduationDate)}. בתאריך הזה ${updated.lastName} ${updated.firstName} יעבור לבוגרים אוטומטית`
+        : `העזיבה המתוכננת של ${updated.lastName} ${updated.firstName} בוטלה`
+    );
   }
 
   // ── loading / error / not-found states ──────────────────────────────────────
@@ -266,40 +263,13 @@ export default function StudentCardPage() {
       initial={false}
       animate={{ opacity: 1 }}
     >
-      {/* ── Graduate confirm modal ── */}
-      {graduateConfirm && (
-        <div className="dialog-backdrop" style={{ position: "fixed", inset: 0, background: "rgba(0,0,0,0.5)", zIndex: 400, display: "flex", alignItems: "center", justifyContent: "center" }}
-          onClick={() => !graduating && setGraduateConfirm(false)}>
-          <div ref={graduateDialogRef} aria-label="העברה לבוגרים" className="dialog-card" style={{ background: "#fffdf8", border: "1px solid #d9b980", borderRadius: 22, padding: 28, width: 400, maxWidth: "90vw", textAlign: "center", boxShadow: "0 20px 50px rgba(92,53,23,0.2)", direction: "rtl" }}
-            onClick={(e) => e.stopPropagation()}>
-            <h3 style={{ margin: "0 0 8px", fontSize: 20, fontWeight: 900, color: "#5b331a" }}>העברה לבוגרים</h3>
-            <p style={{ color: "#5b331a", marginBottom: 18, fontSize: 15 }}>
-              {student.lastName} {student.firstName}
-            </p>
-
-            <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#8b6544", marginBottom: 6, textAlign: "right" }}>תאריך עזיבה</label>
-            <input
-              type="date"
-              value={graduateDate}
-              onChange={(e) => setGraduateDate(e.target.value)}
-              style={{ width: "100%", padding: "9px 12px", borderRadius: 10, border: "1.5px solid #e7d4af", background: "#fffdf8", color: "#3a1e08", fontSize: 14, fontFamily: "inherit", outline: "none", boxSizing: "border-box", marginBottom: 16, direction: "ltr" }}
-            />
-
-            {graduateError && <p style={{ color: "#c00", marginBottom: 12, fontSize: 14 }}>{graduateError}</p>}
-
-            <div style={{ display: "flex", gap: 12, justifyContent: "center" }}>
-              <button onClick={handleGraduate} disabled={graduating || !graduateDate}
-                style={{ background: graduating || !graduateDate ? "#e0e0e0" : "linear-gradient(180deg,#1565c0,#0d47a1)", color: graduating || !graduateDate ? "#999" : "#fff", border: "none", borderRadius: 12, padding: "10px 22px", fontSize: 15, fontWeight: 700, cursor: graduating || !graduateDate ? "not-allowed" : "pointer", display: "flex", alignItems: "center", gap: 8, transition: "background 0.2s" }}>
-                {graduating ? <Loader2 size={16} className="spin" /> : <GraduationCap size={16} />}
-                {graduating ? "מעביר..." : "אשר עזיבה"}
-              </button>
-              <button onClick={() => { setGraduateConfirm(false); setGraduateError(""); setGraduateDate(""); }}
-                style={{ background: "#f5f5f5", color: "#666", border: "1px solid #d9b980", borderRadius: 12, padding: "10px 22px", fontSize: 15, fontWeight: 700, cursor: "pointer" }}>
-                בטל
-              </button>
-            </div>
-          </div>
-        </div>
+      {graduateOpen && student && (
+        <GraduateDialog
+          student={student}
+          onClose={() => setGraduateOpen(false)}
+          onMoved={handleMoved}
+          onScheduled={handleScheduled}
+        />
       )}
       <motion.div
         className="search-shell"
@@ -333,6 +303,16 @@ export default function StudentCardPage() {
               )}
             </div>
           </div>
+
+          {student.plannedGraduationDate && (
+            <div className="grad-banner" role="note">
+              <CalendarClock size={16} />
+              <span>
+                עזיבה מתוכננת ב-<b>{fmtIsoDate(student.plannedGraduationDate)}</b>. בתאריך הזה התלמיד יעבור לבוגרים אוטומטית.
+              </span>
+              <button className="grad-banner-btn" onClick={() => setGraduateOpen(true)}>שינוי או ביטול</button>
+            </div>
+          )}
 
           {/* ── Hero ────────────────────────────────────────────────────────── */}
           <div className="student-profile-hero">
@@ -518,10 +498,10 @@ export default function StudentCardPage() {
               {!editMode ? (
                 <button
                   className="profile-grid-btn profile-grid-btn--graduate"
-                  onClick={() => { setGraduateError(""); setGraduateDate(""); setGraduateConfirm(true); }}
+                  onClick={() => setGraduateOpen(true)}
                 >
                   <GraduationCap size={16} />
-                  עזב
+                  {student.plannedGraduationDate ? `עוזב ב-${fmtIsoDate(student.plannedGraduationDate)}` : "עזב"}
                 </button>
               ) : (
                 <span style={{ color: "transparent" }}>—</span>

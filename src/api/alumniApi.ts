@@ -155,84 +155,27 @@ export async function updateAlumnus(
   return mapRow(data as Record<string, unknown>);
 }
 
+/**
+ * Moves a student to alumni now. Done by the database in one transaction
+ * (graduate_student, migration v7): the row is copied with all its fields,
+ * including the tuition currency, and removed from students — or nothing changes.
+ * @param graduatedAt leaving date YYYY-MM-DD (default: today, Israel time)
+ */
 export async function graduateStudent(
   studentId: string,
   graduatedAt?: string
 ): Promise<Alumni> {
-  const { data: studentData, error: fetchError } = await supabase
-    .from("students")
-    .select("*")
-    .eq("id", studentId)
-    .single();
+  const { data, error } = await supabase.rpc("graduate_student", {
+    p_student_id: studentId,
+    p_graduated_on: graduatedAt || null,
+  });
 
-  if (fetchError || !studentData) {
-    throw new Error("התלמיד לא נמצא" + (fetchError?.message ? ` (${fetchError.message})` : ""));
+  if (error) {
+    throw new Error(error.message);
+  }
+  if (!data) {
+    throw new Error("ההעברה לבוגרים לא החזירה נתונים");
   }
 
-  const alumniRow = {
-    id: studentData.id,
-    first_name: studentData.first_name,
-    last_name: studentData.last_name,
-    full_name: studentData.full_name,
-    class_name: studentData.class_name,
-    community: studentData.community,
-    hebrew_date: studentData.hebrew_date,
-    gregorian_date: studentData.gregorian_date,
-    age: studentData.age,
-    passport_or_id: studentData.passport_or_id,
-    father_id: studentData.father_id,
-    home_phone: studentData.home_phone,
-    father_phone: studentData.father_phone,
-    mother_phone: studentData.mother_phone,
-    contact_phone: studentData.contact_phone,
-    father_name: studentData.father_name,
-    mother_name: studentData.mother_name,
-    city: studentData.city,
-    street: studentData.street,
-    contact_address: studentData.contact_address,
-    email: studentData.email,
-    fax: studentData.fax,
-    tuition: studentData.tuition,
-    tuition_rank: studentData.tuition_rank,
-    tuition_start_date: studentData.tuition_start_date,
-    siblings: studentData.siblings,
-    due_date_note: studentData.due_date_note,
-    payment_method: studentData.payment_method,
-    payment_status_notes: studentData.payment_status_notes,
-    finish_241023: studentData.finish_241023,
-    end_of_year: studentData.end_of_year,
-    credit: studentData.credit,
-    bank_transfer: studentData.bank_transfer,
-    boarding: studentData.boarding,
-    education: studentData.education,
-    education_type: studentData.education_type,
-    graduated_at: graduatedAt
-      ? new Date(graduatedAt).toISOString()
-      : new Date().toISOString(),
-  };
-
-  const { data: insertedAlumni, error: insertError } = await supabase
-    .from("alumni")
-    .insert(alumniRow)
-    .select("*")
-    .single();
-
-  if (insertError || !insertedAlumni) {
-    throw new Error(
-      insertError?.message ?? "שגיאה בהוספת הבוגר לטבלת alumni"
-    );
-  }
-
-  const { error: deleteError } = await supabase
-    .from("students")
-    .delete()
-    .eq("id", studentId);
-
-  if (deleteError) {
-    throw new Error(
-      `הבוגר נוסף לטבלת alumni, אבל מחיקת התלמיד נכשלה: ${deleteError.message}`
-    );
-  }
-
-  return mapRow(insertedAlumni as Record<string, unknown>);
+  return mapRow(data as Record<string, unknown>);
 }

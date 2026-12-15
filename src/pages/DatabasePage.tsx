@@ -1,15 +1,17 @@
 import { useMemo, useState, useCallback, useRef, useEffect, useDeferredValue } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Users, BookOpen, MapPin, Check, X, Loader2, Pencil, Download, UserPlus, GraduationCap, Copy } from "lucide-react";
+import { Users, BookOpen, MapPin, Check, X, Loader2, Pencil, Download, UserPlus, GraduationCap, Copy, CalendarClock } from "lucide-react";
 import { exportToExcel, todayStr } from "../utils/excelExport";
 import type { ExportColDef } from "../utils/excelExport";
 import { useStudents } from "../context/StudentsContext";
 import { useAlumni } from "../context/AlumniContext";
 import { updateStudent, createStudent } from "../api/studentsApi";
 import { diffStudent } from "../utils/studentHelpers";
-import { graduateStudent } from "../api/alumniApi";
-import type { Student } from "../types/student";
+import GraduateDialog from "../components/students/GraduateDialog";
+import "../components/students/GraduateDialog.css";
+import { fmtIsoDate } from "../utils/graduation";
+import type { Alumni, Student } from "../types/student";
 import "./DatabasePage.css";
 import { looksLikePhone, matchesPhone, matchesEmail } from "../utils/searchHelpers";
 import { usePersistentState } from "../hooks/usePersistentState";
@@ -288,17 +290,9 @@ export default function DatabasePage() {
   const [addSaving, setAddSaving] = useState(false);
   const [addError, setAddError] = useState("");
   const [graduateTarget, setGraduateTarget] = useState<Student | null>(null);
-  const [graduateDate, setGraduateDate] = useState("");
-  const [graduating, setGraduating] = useState(false);
-  const [graduateError, setGraduateError] = useState("");
   const toast = useToast();
-  const closeGraduate = () => {
-    if (graduating) return;
-    setGraduateTarget(null); setGraduateError(""); setGraduateDate("");
-  };
   const exportDialogRef   = useDialog(() => setShowExportModal(false), showExportModal);
   const addDialogRef      = useDialog(() => setShowAddModal(false), showAddModal);
-  const graduateDialogRef = useDialog(closeGraduate, !!graduateTarget);
 
   // ── Row-level edit state ──
   const [editingRowId, setEditingRowId] = useState<string | null>(null);
@@ -467,27 +461,22 @@ export default function DatabasePage() {
     }
   }
 
-  async function handleGraduate(student: Student) {
-    if (!graduateDate) {
-      setGraduateError("יש להזין תאריך עזיבה");
-      return;
-    }
+  function handleMoved(student: Student, alumnus: Alumni) {
+    removeLocal(student.id);
+    addAlumniLocal(alumnus);
+    setGraduateTarget(null);
+    toast.success(`${student.lastName} ${student.firstName} הועבר לרשימת הבוגרים`);
+  }
 
-    setGraduating(true);
-    setGraduateError("");
-    try {
-      const alumnus = await graduateStudent(student.id, graduateDate);
-      removeLocal(student.id);
-      addAlumniLocal(alumnus);
-      setGraduateTarget(null);
-      setGraduateDate("");
-      toast.success(`${student.lastName} ${student.firstName} הועבר לרשימת הבוגרים`);
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "שגיאה בהעברה";
-      setGraduateError(msg.includes("כפילות") || msg.includes("unique") ? "בוגר עם ת״ז זו כבר קיים" : msg);
-    } finally {
-      setGraduating(false);
-    }
+  function handleScheduled(updated: Student) {
+    updateLocal(updated);
+    setLocalStudents((prev) => prev.map((x) => (x.id === updated.id ? updated : x)));
+    setGraduateTarget(null);
+    toast.success(
+      updated.plannedGraduationDate
+        ? `נקבעה עזיבה ל-${fmtIsoDate(updated.plannedGraduationDate)}. בתאריך הזה ${updated.lastName} ${updated.firstName} יעבור לבוגרים אוטומטית`
+        : `העזיבה המתוכננת של ${updated.lastName} ${updated.firstName} בוטלה`
+    );
   }
 
   function handleExportToExcel() {
@@ -699,53 +688,13 @@ export default function DatabasePage() {
         {loading && <SkeletonTable rows={10} cols={7} label="טוען תלמידים..." />}
         {error   && <p className="search-error">{error}</p>}
 
-        {/* ── Graduate confirm modal ── */}
         {graduateTarget && (
-          <div className="export-modal-overlay" onClick={closeGraduate}>
-            <div className="export-modal" ref={graduateDialogRef} aria-label="העברה לבוגרים" style={{ maxWidth: 400, textAlign: "center" }} onClick={(e) => e.stopPropagation()}>
-              <h3 className="export-modal-title">העברה לבוגרים</h3>
-              <p style={{ color: "#5b331a", marginBottom: 16, fontSize: 15 }}>
-                האם להעביר את <strong>{graduateTarget.lastName} {graduateTarget.firstName}</strong> לרשימת הבוגרים?
-              </p>
-
-              <label style={{ display: "block", fontSize: 12, fontWeight: 700, color: "#8b6544", marginBottom: 6, textAlign: "right" }}>
-                תאריך עזיבה
-              </label>
-              <input
-                type="date"
-                value={graduateDate}
-                onChange={(e) => setGraduateDate(e.target.value)}
-                style={{
-                  width: "100%",
-                  padding: "9px 12px",
-                  borderRadius: 10,
-                  border: "1.5px solid #e7d4af",
-                  background: "#fffdf8",
-                  color: "#3a1e08",
-                  fontSize: 14,
-                  fontFamily: "inherit",
-                  outline: "none",
-                  boxSizing: "border-box",
-                  marginBottom: 16,
-                  direction: "ltr",
-                }}
-              />
-
-              {graduateError && <p style={{ color: "#c00", marginBottom: 12, fontSize: 14 }}>{graduateError}</p>}
-              <div className="export-modal-footer">
-                <button
-                  className="db-add-btn"
-                  onClick={() => handleGraduate(graduateTarget)}
-                  disabled={graduating || !graduateDate}
-                  style={{ background: graduating || !graduateDate ? "#e0e0e0" : "linear-gradient(180deg, #3d3460, #5a4da0)", color: graduating || !graduateDate ? "#999" : "#e0deff", border: "1px solid rgba(124,111,205,0.4)", cursor: graduating || !graduateDate ? "not-allowed" : "pointer" }}
-                >
-                  {graduating ? <Loader2 size={15} className="spin" /> : <GraduationCap size={15} />}
-                  {graduating ? "מעביר..." : "אשר עזיבה"}
-                </button>
-                <button className="export-modal-cancel" onClick={() => { setGraduateTarget(null); setGraduateError(""); setGraduateDate(""); }}>בטל</button>
-              </div>
-            </div>
-          </div>
+          <GraduateDialog
+            student={graduateTarget}
+            onClose={() => setGraduateTarget(null)}
+            onMoved={(alumnus) => handleMoved(graduateTarget, alumnus)}
+            onScheduled={handleScheduled}
+          />
         )}
 
         {/* ── Table ── */}
@@ -838,13 +787,24 @@ export default function DatabasePage() {
                             </td>
                           ))}
                           <td className="db-td-link">
-                            <button
-                              className="db-graduate-btn"
-                              onClick={() => { setGraduateError(""); setGraduateDate(""); setGraduateTarget(student); }}
-                              title="עזב — העבר לבוגרים"
-                            >
-                              <GraduationCap size={14} />
-                            </button>
+                            {student.plannedGraduationDate ? (
+                              <button
+                                className="grad-chip"
+                                onClick={() => setGraduateTarget(student)}
+                                title={`עזיבה מתוכננת ב-${fmtIsoDate(student.plannedGraduationDate)} — לחצו לשינוי או ביטול`}
+                              >
+                                <CalendarClock size={12} />
+                                עוזב {fmtIsoDate(student.plannedGraduationDate)}
+                              </button>
+                            ) : (
+                              <button
+                                className="db-graduate-btn"
+                                onClick={() => setGraduateTarget(student)}
+                                title="עזב — העבר לבוגרים"
+                              >
+                                <GraduationCap size={14} />
+                              </button>
+                            )}
                           </td>
                         </tr>
                       );
