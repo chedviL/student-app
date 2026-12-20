@@ -1,7 +1,7 @@
-import { useMemo, useState, useCallback, useRef, useEffect, useDeferredValue } from "react";
+import { Fragment, useMemo, useState, useCallback, useRef, useEffect, useDeferredValue } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Users, BookOpen, MapPin, Check, X, Loader2, Pencil, Download, UserPlus, GraduationCap, Copy, CalendarClock } from "lucide-react";
+import { Users, BookOpen, MapPin, Check, X, Loader2, Pencil, Download, UserPlus, GraduationCap, Copy, CalendarClock, Gem } from "lucide-react";
 import { exportToExcel, todayStr } from "../utils/excelExport";
 import type { ExportColDef } from "../utils/excelExport";
 import { useStudents } from "../context/StudentsContext";
@@ -11,6 +11,8 @@ import { diffStudent } from "../utils/studentHelpers";
 import GraduateDialog from "../components/students/GraduateDialog";
 import "../components/students/GraduateDialog.css";
 import { fmtIsoDate } from "../utils/graduation";
+import { EngagementChip } from "../components/students/Engagement";
+import { hebrewDateLabel, sortByWedding } from "../utils/engagement";
 import type { Alumni, Student } from "../types/student";
 import "./DatabasePage.css";
 import { looksLikePhone, matchesPhone, matchesEmail } from "../utils/searchHelpers";
@@ -281,6 +283,8 @@ export default function DatabasePage() {
   const [communityFilter, setCommunityFilter] = usePersistentState<Set<string>>("view:db:communityFilter", new Set());
   const [cityFilter, setCityFilter] = usePersistentState("view:db:cityFilter", "");
   const [boardingFilter, setBoardingFilter] = usePersistentState<Set<string>>("view:db:boardingFilter", new Set());
+  // "engaged only": shows engaged students, soonest wedding first
+  const [engagedOnly, setEngagedOnly] = usePersistentState<boolean>("view:db:engagedOnly", false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [selectedExportFields, setSelectedExportFields] = useState<Set<string>>(
     new Set(COLUMNS.map((c) => c.key))
@@ -359,7 +363,7 @@ export default function DatabasePage() {
   // typing stays responsive: the heavy filtering follows the input a moment later
   const deferredQuery = useDeferredValue(query);
   // gentle fade of the rows when a filter or the sort changes (not on every keystroke)
-  const rowsRef = useFadeOnChange<HTMLTableSectionElement>(JSON.stringify([sortBy, lastNameFilter, firstNameFilter, [...classFilter], [...communityFilter], cityFilter, [...boardingFilter]]));
+  const rowsRef = useFadeOnChange<HTMLTableSectionElement>(JSON.stringify([sortBy, engagedOnly, lastNameFilter, firstNameFilter, [...classFilter], [...communityFilter], cityFilter, [...boardingFilter]]));
   const displayed = useMemo(() => {
     const query = deferredQuery;
     let list = localStudents;
@@ -369,6 +373,7 @@ export default function DatabasePage() {
     if (communityFilter.size) list = list.filter((s) => communityFilter.has(s.community || ""));
     if (cityFilter)           list = list.filter((s) => (s.city || "").includes(cityFilter));
     if (boardingFilter.size)  list = list.filter((s) => boardingFilter.has(s.boarding || ""));
+    if (engagedOnly)          list = list.filter((s) => s.isEngaged === true);
     if (query.trim().length >= 1 && looksLikePhone(query)) {
       // מספר (טלפון או ת"ז): משווים ספרות בלבד, בלי תלות במקפים, רווחים או ‎+972
       const digits = query.replace(/\D/g, "");
@@ -409,8 +414,14 @@ export default function DatabasePage() {
       const cc = cmp(a.className || "", b.className || "");
       return cc !== 0 ? cc : cmp(a.lastName || "", b.lastName || "");
     });
+    // engaged list: by wedding date (stable sort keeps the name order within the same date)
+    if (engagedOnly) list = sortByWedding(list);
     return list;
-  }, [localStudents, deferredQuery, lastNameFilter, firstNameFilter, classFilter, communityFilter, cityFilter, boardingFilter, sortBy]);
+  }, [localStudents, deferredQuery, lastNameFilter, firstNameFilter, classFilter, communityFilter, cityFilter, boardingFilter, sortBy, engagedOnly]);
+
+  // the engagement columns exist only after the DB update (v9) is installed
+  const hasEngagement = useMemo(() => localStudents.some((s) => s.isEngaged !== undefined), [localStudents]);
+  const engagedCount = useMemo(() => localStudents.filter((s) => s.isEngaged === true).length, [localStudents]);
 
   // ── stats ──
   const stats = useMemo(() => {
@@ -432,12 +443,12 @@ export default function DatabasePage() {
   }
 
   const activeFilters = [lastNameFilter, firstNameFilter, cityFilter].filter(Boolean).length
-    + classFilter.size + communityFilter.size + boardingFilter.size;
+    + classFilter.size + communityFilter.size + boardingFilter.size + (engagedOnly ? 1 : 0);
 
   function resetFilters() {
     setQuery(""); setLastNameFilter(""); setFirstNameFilter("");
     setClassFilter(new Set()); setCommunityFilter(new Set());
-    setCityFilter(""); setBoardingFilter(new Set());
+    setCityFilter(""); setBoardingFilter(new Set()); setEngagedOnly(false);
   }
 
   async function saveNewStudent() {
@@ -489,9 +500,17 @@ export default function DatabasePage() {
             : c.key === 'tuition' ? 'number'
             : undefined,
       }));
+    let rows = displayed as unknown as Record<string, unknown>[];
+    if (hasEngagement && engagedOnly) {
+      exportCols.push(
+        { key: "weddingDate", label: "תאריך חתונה", type: "date" },
+        { key: "weddingHebrew", label: "תאריך חתונה עברי" },
+      );
+      rows = displayed.map((s) => ({ ...s, weddingHebrew: hebrewDateLabel(s.weddingDate) }));
+    }
     setShowExportModal(false);
     exportToExcel(
-      displayed as unknown as Record<string, unknown>[],
+      rows,
       exportCols,
       'תלמידים',
       `רשימת_תלמידים_${todayStr()}.xlsx`,
@@ -542,6 +561,16 @@ export default function DatabasePage() {
                 <option value="classNameAsc">מיון: שיעור</option>
                 <option value="classThenName">מיון: שיעור + משפחה</option>
               </select>
+              {hasEngagement && (
+                <button
+                  className={`db-engaged-btn${engagedOnly ? " db-engaged-btn--on" : ""}`}
+                  aria-pressed={engagedOnly}
+                  onClick={() => setEngagedOnly((v) => !v)}
+                  title="הצג רק מאורסים, לפי תאריך החתונה הקרוב"
+                >
+                  <Gem size={14} aria-hidden="true" /> מאורסים ({engagedCount})
+                </button>
+              )}
               <span className="db-count">
                 מציג <strong>{displayed.length}</strong> מתוך {localStudents.length}
               </span>
@@ -708,7 +737,8 @@ export default function DatabasePage() {
                     <th className="db-th-link">עריכה</th>
                     <th className="db-th-link">כרטיס</th>
                     {COLUMNS.map((col) => (
-                      <th key={col.key} style={{ minWidth: col.width, overflow: "visible" }}>
+                      <Fragment key={col.key}>
+                      <th style={{ minWidth: col.width, overflow: "visible" }}>
                         {col.key === "lastName" ? (
                           <FilterInput label="משפחה" options={lastNameOptions} value={lastNameFilter} onChange={setLastNameFilter} />
                         ) : col.key === "firstName" ? (
@@ -728,6 +758,8 @@ export default function DatabasePage() {
                           col.label
                         )}
                       </th>
+                      {col.key === "age" && hasEngagement && <th className="db-th-wedding">חתונה</th>}
+                      </Fragment>
                     ))}
                     <th className="db-th-link">עזב</th>
                   </tr>
@@ -774,7 +806,8 @@ export default function DatabasePage() {
                             </button>
                           </td>
                           {COLUMNS.map((col) => (
-                            <td key={col.key} className="db-td">
+                            <Fragment key={col.key}>
+                            <td className="db-td">
                               <RowCell
                                 student={student}
                                 col={col}
@@ -785,6 +818,10 @@ export default function DatabasePage() {
                                 onEmailCopy={(val) => copyEmail(val, student.id)}
                               />
                             </td>
+                            {col.key === "age" && hasEngagement && (
+                              <td className="db-td db-td-wedding"><EngagementChip student={student} /></td>
+                            )}
+                            </Fragment>
                           ))}
                           <td className="db-td-link">
                             {student.plannedGraduationDate ? (

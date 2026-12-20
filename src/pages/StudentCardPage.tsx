@@ -8,6 +8,7 @@ import { updateStudent } from "../api/studentsApi";
 import { diffStudent } from "../utils/studentHelpers";
 import type { Alumni, Student } from "../types/student";
 import GraduateDialog from "../components/students/GraduateDialog";
+import { EngagementEdit, EngagementView } from "../components/students/Engagement";
 import { fmtIsoDate } from "../utils/graduation";
 import { useStudentTuition } from "../hooks/useStudentTuition";
 import { TuitionModal } from "../components/tuition/TuitionModal";
@@ -421,6 +422,18 @@ export default function StudentCardPage() {
                 </span>
               )}
             </motion.div>
+
+            {/* אירוסין — מוצג רק כשהעדכון במסד הנתונים הותקן */}
+            {student.isEngaged !== undefined && (
+              <motion.div className="profile-item" variants={itemVariants}>
+                <span className="profile-label">אירוסין</span>
+                {editMode ? (
+                  <EngagementEdit draft={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} />
+                ) : (
+                  <EngagementView student={student} />
+                )}
+              </motion.div>
+            )}
 
             {/* מקורות תקציב */}
             <motion.div className="profile-item" variants={itemVariants}>

@@ -9,7 +9,7 @@ function s(val: unknown): string {
   return String(val);
 }
 
-function mapRow(row: Record<string, unknown>): Student {
+export function mapRow(row: Record<string, unknown>): Student {
   return {
     id: s(row.id),
     firstName: s(row.first_name),
@@ -39,6 +39,10 @@ function mapRow(row: Record<string, unknown>): Student {
     // tuition_start_date is type date in DB — Supabase returns YYYY-MM-DD string or null
     tuitionStartDate: row.tuition_start_date ? String(row.tuition_start_date) : null,
     plannedGraduationDate: row.planned_graduation_date ? String(row.planned_graduation_date) : null,
+    // undefined when the column is not in the row (DB update not installed yet) —
+    // then a save never sends these fields
+    isEngaged: "is_engaged" in row ? row.is_engaged === true : undefined,
+    weddingDate: "wedding_date" in row ? (row.wedding_date ? String(row.wedding_date) : null) : undefined,
     siblings: s(row.siblings),
     dueDateNote: s(row.due_date_note),
     paymentMethod: s(row.payment_method),
@@ -102,6 +106,9 @@ export function mapToRow(student: Partial<Student>): Record<string, unknown> {
     // undefined → not sent; "" or null → cleared (cancel a planned leaving date)
     planned_graduation_date:
       student.plannedGraduationDate === undefined ? undefined : student.plannedGraduationDate || null,
+    is_engaged: student.isEngaged,
+    // undefined → not sent; "" or null → cleared
+    wedding_date: student.weddingDate === undefined ? undefined : student.weddingDate || null,
     due_date_note: student.dueDateNote,
     payment_method: student.paymentMethod,
     payment_status_notes: student.paymentStatusNotes,

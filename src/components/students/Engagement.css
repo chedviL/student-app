@@ -1,0 +1,22 @@
+.eng-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  font-size: 12px; font-weight: 700; direction: rtl;
+  background: #eef4ff; border: 1px solid #b9cdf3; color: #24467f;
+}
+.eng-chip--today { background: #fff4df; border-color: #ecc98a; color: #7a4a12; }
+.eng-chip--noDate { background: #f4f5f7; border-color: #d5d8de; color: #4a5260; }
+.eng-chip--past { background: #f4f5f7; border-color: #d5d8de; color: #6b7280; font-weight: 600; }
+
+.eng-view { display: flex; flex-direction: column; gap: 2px; }
+.eng-heb { font-size: 13px; color: #555; }
+.eng-when { font-size: 12px; font-weight: 700; color: #24467f; }
+.eng-when--today { color: #8a5414; }
+.eng-when--past { color: #6b7280; }
+
+.eng-edit { display: flex; flex-direction: column; gap: 6px; width: 100%; }
+.eng-check { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer; }
+.eng-check input { width: 18px; height: 18px; accent-color: #24467f; cursor: pointer; }
+.eng-date { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
+.eng-date-val { white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
+.eng-date input { width: 100%; min-width: 0; box-sizing: border-box; }

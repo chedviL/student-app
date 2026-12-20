@@ -46,6 +46,8 @@ function mapRow(row: Record<string, unknown>): Alumni {
     boarding: s(row.boarding),
     education: s(row.education),
     educationType: s(row.education_type),
+    isEngaged: "is_engaged" in row ? row.is_engaged === true : undefined,
+    weddingDate: "wedding_date" in row ? (row.wedding_date ? String(row.wedding_date) : null) : undefined,
     graduatedAt:
       row.graduated_at != null ? String(row.graduated_at) : undefined,
   } as Alumni;
@@ -95,6 +97,8 @@ function mapToRow(alumni: Partial<Alumni>): Record<string, unknown> {
   put("boarding", alumni.boarding);
   put("education", alumni.education);
   put("education_type", alumni.educationType);
+  put("is_engaged", alumni.isEngaged);
+  put("wedding_date", alumni.weddingDate === undefined ? undefined : alumni.weddingDate || null);
 
   return row;
 }

@@ -751,3 +751,16 @@
   font-weight: 700;
   font-size: 12px;
 }
+
+/* ── engaged filter + wedding column ── */
+.db-engaged-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 12px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700;
+  border: 1px solid #b9cdf3; background: #fff; color: #24467f; cursor: pointer; white-space: nowrap;
+}
+.db-engaged-btn:hover { background: #f3f7ff; }
+.db-engaged-btn--on { background: #24467f; border-color: #24467f; color: #fff; }
+.db-engaged-btn--on:hover { background: #1d3a6a; }
+.db-engaged-btn:focus-visible { outline: 2px solid #24467f; outline-offset: 2px; }
+.db-th-wedding { min-width: 130px; }
+.db-td-wedding { white-space: nowrap; }
