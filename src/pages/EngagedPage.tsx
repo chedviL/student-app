@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Gem, CalendarDays, CalendarX2, Plus, Download, Pencil, Check, X, Loader2, ChevronLeft, GraduationCap } from "lucide-react";
+import { Gem, CalendarDays, CalendarX2, Plus, Download, Pencil, Check, X, Loader2, ChevronLeft, GraduationCap, Info } from "lucide-react";
 import { useStudents } from "../context/StudentsContext";
 import { useAlumni } from "../context/AlumniContext";
 import { updateStudent } from "../api/studentsApi";
@@ -139,13 +139,18 @@ export default function EngagedPage() {
   function row(s: Student, idx: number) {
     const editing = editId === s.id;
     const busy = busyId === s.id;
+    const d = s.weddingDate ? daysUntil(s.weddingDate, today) : null;
+    const soon = d !== null && d <= 7;
     return (
-      <tr key={s.id} className="db-row">
+      <tr key={s.id} className={`db-row eng-row${soon ? " eng-row--soon" : ""}`}>
         <td className="db-td-num">{idx + 1}</td>
         <td className="db-td eng-name" data-label="משפחה">{s.lastName}</td>
         <td className="db-td eng-first" data-label="שם">{s.firstName}</td>
-        <td className="db-td" data-label="שיעור">{s.className || "—"}</td>
-        <td className="db-td" data-label="פנימייה">{s.boarding || "—"}</td>
+        <td className="db-td eng-class" data-label="שיעור">
+          {s.className || "—"}
+          {s.boarding && <span className="eng-board-inline">· פנימייה: {s.boarding}</span>}
+        </td>
+        <td className="db-td eng-boarding" data-label="פנימייה">{s.boarding || "—"}</td>
         <td className="db-td eng-date-cell" data-label="תאריך חתונה">
           {editing ? (
             <span className="eng-inline-edit">
@@ -168,12 +173,12 @@ export default function EngagedPage() {
             <span className="eng-warn">התאריך היום או שכבר עבר: התלמיד יעבור לבוגרים הלילה</span>
           )}
         </td>
-        <td className="db-td" data-label="תאריך עברי">{s.weddingDate ? hebrewDateLabel(s.weddingDate) : "—"}</td>
-        <td className="db-td" data-label="מתי">
-          {s.weddingDate ? <span className={`eng-when${daysUntil(s.weddingDate, today) <= 7 ? " eng-when--soon" : ""}`}>{whenLabel(s.weddingDate, today)}</span> : "—"}
+        <td className={`db-td eng-heb${s.weddingDate ? "" : " eng-heb--empty"}`} data-label="תאריך עברי">{s.weddingDate ? hebrewDateLabel(s.weddingDate) : "—"}</td>
+        <td className="db-td eng-when-cell" data-label="מתי">
+          {s.weddingDate ? <span className={`eng-when${soon ? " eng-when--soon" : ""}${d !== null && d <= 1 ? " eng-when--now" : ""}`}>{whenLabel(s.weddingDate, today)}</span> : <span className="eng-when eng-when--none">אין תאריך</span>}
         </td>
         <td className="db-td-link eng-actions">
-          <button className="eng-icon-btn" onClick={() => navigate(`/student/${s.id}`)} title="לכרטיס התלמיד"><ChevronLeft size={15} /></button>
+          <button className="eng-card-btn" onClick={() => navigate(`/student/${s.id}`)} title="לכרטיס התלמיד">כרטיס <ChevronLeft size={14} /></button>
           {confirmRemoveId === s.id ? (
             <span className="eng-confirm">
               <span>לבטל את הסימון?</span>
@@ -183,7 +188,7 @@ export default function EngagedPage() {
               <button className="eng-small-btn" onClick={() => setConfirmRemoveId(null)} disabled={busy}>לא</button>
             </span>
           ) : (
-            <button className="eng-small-btn" onClick={() => { setConfirmRemoveId(s.id); setEditId(null); }} title="ביטול הסימון מאורס">
+            <button className="eng-small-btn eng-remove-btn" onClick={() => { setConfirmRemoveId(s.id); setEditId(null); }} title="ביטול הסימון מאורס">
               ביטול סימון
             </button>
           )}
@@ -211,7 +216,7 @@ export default function EngagedPage() {
           {!loading && !error && installed && (
             <div className="db-stats-row">
               <span className="db-stat-card"><span className="db-stat-icon"><Gem size={15} /></span><span className="db-stat-value">{stats.total}</span><span className="db-stat-label">מאורסים</span></span>
-              <span className="db-stat-card"><span className="db-stat-icon"><CalendarDays size={15} /></span><span className="db-stat-value">{stats.in30}</span><span className="db-stat-label">חתונות ב-30 הימים הקרובים</span></span>
+              <span className="db-stat-card"><span className="db-stat-icon"><CalendarDays size={15} /></span><span className="db-stat-value">{stats.in30}</span><span className="db-stat-label">חתונות בחודש הקרוב</span></span>
               <span className="db-stat-card"><span className="db-stat-icon"><CalendarX2 size={15} /></span><span className="db-stat-value">{stats.noDate}</span><span className="db-stat-label">בלי תאריך</span></span>
             </div>
           )}
@@ -227,7 +232,7 @@ export default function EngagedPage() {
           <>
             <div className="db-toolbar">
               <div className="db-toolbar-row">
-                <input className="db-search" placeholder="חיפוש מאורס לפי שם, ת״ז או שיעור..." value={query} onChange={(e) => setQuery(e.target.value)} />
+                {engaged.length > 0 && <input className="db-search" placeholder="חיפוש מאורס לפי שם, ת״ז או שיעור..." value={query} onChange={(e) => setQuery(e.target.value)} />}
                 <button className="db-add-btn" onClick={() => setAdding((v) => !v)} aria-expanded={adding}>
                   <Plus size={15} /> הוספת מאורס
                 </button>
@@ -236,11 +241,20 @@ export default function EngagedPage() {
                 </button>
               </div>
               {adding && <AddEngaged students={students} today={today} onDone={() => setAdding(false)} onSaved={updateLocal} />}
-              <p className="eng-rule">תאריך החתונה הוא תאריך העזיבה: ביום החתונה התלמיד עובר לבוגרים אוטומטית.</p>
+              <p className="eng-rule"><Info size={14} /> תאריך החתונה הוא תאריך העזיבה: ביום החתונה התלמיד עובר לבוגרים אוטומטית.</p>
             </div>
 
             {engaged.length === 0 ? (
-              <p className="eng-empty">אין כרגע תלמידים מסומנים כמאורסים. אפשר להוסיף בכפתור "הוספת מאורס".</p>
+              <div className="eng-empty-state">
+                <span className="eng-empty-icon"><Gem size={26} /></span>
+                <h2>אין כרגע מאורסים</h2>
+                <p>כשתלמיד מתארס, מסמנים אותו כאן ומוסיפים תאריך חתונה.<br />ביום החתונה הוא עובר לבוגרים אוטומטית.</p>
+                {!adding && (
+                  <button className="db-add-btn" onClick={() => { setAdding(true); window.scrollTo({ top: 0, behavior: "smooth" }); }}>
+                    <Plus size={15} /> הוספת מאורס
+                  </button>
+                )}
+              </div>
             ) : shown.length === 0 ? (
               <p className="eng-empty">לא נמצאו מאורסים לחיפוש הזה.</p>
             ) : (
@@ -334,7 +348,8 @@ function AddEngaged({ students, today, onDone, onSaved }: {
     <div className="eng-add" role="group" aria-label="הוספת מאורס">
       {!picked ? (
         <>
-          <input className="db-search eng-add-search" autoFocus placeholder="הקלידו שם או ת״ז של התלמיד..." value={q} onChange={(e) => setQ(e.target.value)} />
+          <input className="db-search eng-add-search" autoFocus placeholder="הקלידו שם או ת״ז של התלמיד..." value={q} onChange={(e) => setQ(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter" && options.length === 1) setPicked(options[0]); if (e.key === "Escape") onDone(); }} />
           {q.trim().length >= 2 && (
             <ul className="eng-add-options">
               {options.length === 0 && <li className="eng-add-none">לא נמצא תלמיד (או שהוא כבר מסומן כמאורס)</li>}
@@ -354,7 +369,8 @@ function AddEngaged({ students, today, onDone, onSaved }: {
           <span className="eng-add-picked"><b>{fullName(picked)}</b> {picked.className && `· ${picked.className}`}</span>
           <label className="eng-add-date">
             <span>תאריך חתונה</span>
-            <input type="date" className="eng-date-input" value={date} onChange={(e) => setDate(e.target.value)} />
+            <input type="date" className="eng-date-input" value={date} autoFocus onChange={(e) => setDate(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter" && !busy) submit(); }} />
             {heb && <span className="eng-heb-small">{heb}</span>}
           </label>
           {date && date <= today && <span className="eng-warn">התאריך היום או שכבר עבר: התלמיד יעבור לבוגרים הלילה</span>}

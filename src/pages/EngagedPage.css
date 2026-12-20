@@ -1,5 +1,21 @@
 /* ===== Engaged page (reuses the database page layout) ===== */
-.eng-rule { margin: 0; font-size: 12.5px; color: #24467f; font-weight: 600; }
+.eng-rule { margin: 0; display: flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text-soft); font-weight: 600; }
+.eng-rule svg { color: var(--gold); flex-shrink: 0; }
+
+/* empty state: what this page is for and the one thing to do */
+.eng-empty-state {
+  margin: 24px auto; max-width: 520px; text-align: center; padding: 28px 22px;
+  background: rgba(255, 251, 244, 0.95); border: 1px solid var(--border); border-radius: 22px;
+  box-shadow: 0 10px 28px rgba(92, 53, 23, 0.07);
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+}
+.eng-empty-icon {
+  width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(180deg, #fff4df 0%, #f3dfb6 100%); color: var(--gold);
+  border: 1px solid var(--border);
+}
+.eng-empty-state h2 { margin: 6px 0 0; font-size: 19px; color: var(--brown); }
+.eng-empty-state p { margin: 0 0 6px; font-size: 14px; line-height: 1.6; color: var(--text-soft); }
 .eng-empty {
   margin: 18px auto; max-width: 560px; text-align: center; padding: 18px;
   background: rgba(255, 251, 244, 0.92); border: 1px solid var(--border); border-radius: 16px;
@@ -34,8 +50,15 @@
 }
 .eng-warn { display: block; margin-top: 4px; font-size: 11.5px; color: #9a3412; font-weight: 700; white-space: normal; }
 
-.eng-when { font-weight: 700; color: #24467f; }
-.eng-when--soon { color: #9a3412; }
+.eng-when {
+  display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: 12.5px; font-weight: 800;
+  background: #eef3fb; color: #24467f; white-space: nowrap;
+}
+.eng-when--soon { background: #fff1e0; color: #9a3412; }
+.eng-when--now { background: #9a3412; color: #fff; }
+.eng-when--none { background: transparent; color: #a08a6e; font-weight: 600; }
+.eng-board-inline { display: none; }
+.eng-row--soon { background: rgba(255, 236, 210, 0.45) !important; }
 
 .eng-actions { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px; white-space: nowrap; }
 .eng-icon-btn {
@@ -49,6 +72,16 @@
   border: 1px solid #e7d4af; background: #fffdf8; color: #6b3f12;
   font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
 }
+.eng-card-btn {
+  display: inline-flex; align-items: center; gap: 2px; padding: 4px 8px 4px 6px; border-radius: 8px;
+  border: 1px solid var(--border); background: linear-gradient(180deg, #fbf1dc 0%, #f1dcb2 100%);
+  color: var(--brown); font-family: inherit; font-size: 12.5px; font-weight: 800; cursor: pointer;
+}
+.eng-card-btn:hover { box-shadow: 0 3px 8px rgba(200, 134, 63, 0.22); }
+.eng-card-btn:focus-visible { outline: 2px solid #c8863f; outline-offset: 1px; }
+/* removing is the rare action: keep it quiet until hovered */
+.eng-remove-btn { background: transparent; border-color: transparent; color: #a08a6e; font-weight: 600; }
+.eng-remove-btn:hover { background: #fef2f2; border-color: #f3b4b4; color: #991b1b; }
 .eng-small-btn--danger { background: #fef2f2; border-color: #f3b4b4; color: #991b1b; }
 .eng-small-btn:disabled { opacity: 0.6; cursor: default; }
 .eng-icon-btn:focus-visible, .eng-small-btn:focus-visible { outline: 2px solid #c8863f; outline-offset: 1px; }
@@ -94,7 +127,11 @@
   .eng-add-form { flex-direction: column; align-items: stretch; }
 }
 
-/* phone: each student is a card (the wide table does not fit) */
+/* phone: each student is a compact card
+   line 1: name ............ when
+   line 2: class · boarding
+   line 3: wedding date + Hebrew date
+   line 4: actions */
 @media (max-width: 640px) {
   .eng-table-scroll { max-height: none; overflow: visible; }
   .eng-table, .eng-table tbody { display: block; width: 100%; }
@@ -102,16 +139,28 @@
   .eng-table .eng-group-row { display: block; }
   .eng-table .eng-group-row td { display: block; position: static; border-radius: 0; }
   .eng-table tr.db-row {
-    display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-areas:
+      "last first when"
+      "class class class"
+      "date date date"
+      "heb heb heb"
+      "act act act";
+    gap: 2px 6px; align-items: center;
     padding: 10px 14px; border-bottom: 1px solid #eddcc0;
   }
   .eng-table tr.db-row td { padding: 0; text-align: right; max-width: none; white-space: normal; }
   .eng-table tr.db-row td.db-td-num { display: none; }
-  .eng-table tr.db-row td[data-label]::before {
-    content: attr(data-label); display: block; font-size: 11px; font-weight: 700; color: var(--text-soft);
-  }
-  .eng-table tr.db-row td.eng-name, .eng-table tr.db-row td.eng-first { font-size: 15px; }
-  .eng-table tr.db-row td.eng-date-cell { grid-column: 1 / -1; }
-  .eng-table tr.db-row td.eng-actions { grid-column: 1 / -1; justify-content: flex-start; padding-top: 4px; }
-  .eng-date-btn { padding: 2px 0; }
+  .eng-table td.eng-name { grid-area: last; font-size: 16px; font-weight: 800; color: var(--brown); }
+  .eng-table td.eng-first { grid-area: first; font-size: 16px; }
+  .eng-table td.eng-when-cell { grid-area: when; }
+  .eng-table td.eng-class { grid-area: class; display: flex; gap: 6px; font-size: 13px; color: var(--text-soft); }
+  .eng-table td.eng-boarding, .eng-table td.eng-heb--empty { display: none; }
+  .eng-table .eng-board-inline { display: inline; }
+  .eng-table td.eng-date-cell { grid-area: date; margin-top: 4px; }
+  .eng-table td.eng-heb { grid-area: heb; font-size: 12.5px; color: var(--text-soft); }
+  .eng-table td.eng-actions { grid-area: act; justify-content: flex-start; padding-top: 6px; }
+  .eng-table td.eng-date-cell::before { content: "חתונה: "; font-size: 12.5px; font-weight: 700; color: var(--text-soft); }
+  .eng-date-btn { padding: 2px 0; font-size: 15px; }
 }
