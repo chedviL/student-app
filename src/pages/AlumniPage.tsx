@@ -7,9 +7,9 @@ import type { ExportColDef } from "../utils/excelExport";
 import { useAlumni } from "../context/AlumniContext";
 import { updateAlumnus } from "../api/alumniApi";
 import type { Alumni } from "../types/student";
-import "./AlumniPage.css";
 import { toIsoDate, inDateRange } from "../utils/searchHelpers";
 import "./DatabasePage.css";
+import "./AlumniPage.css"; // after DatabasePage.css so the alumni palette wins
 import { usePersistentState } from "../hooks/usePersistentState";
 import { useDialog } from "../hooks/useDialog";
 import { useToast } from "../context/ToastContext";
@@ -384,39 +384,36 @@ export default function AlumniPage() {
 
   return (
     <motion.div
-      className="al-page with-navbar"
+      className="db-page al-page with-navbar"
       initial={false}
       animate={{ opacity: 1 }}
     >
-      <div className="al-shell">
+      <div className="db-shell">
 
-        {/* ── Header ── */}
-        <div className="al-header">
-          <h1 className="al-title">בוגרים</h1>
-          <p className="al-subtitle">ניהול ועריכה של נתוני הבוגרים</p>
+        {/* ── Header: title and numbers in one row, the table is the main thing ── */}
+        <div className="db-header">
+          <h1 className="db-title">בוגרים</h1>
+          {!loading && !error && (
+            <div className="db-stats-row">
+              <StatCard icon={<Users size={15} />}    value={stats.total}       label="בוגרים" />
+              <StatCard icon={<BookOpen size={15} />} value={stats.classes}     label="שיעורים" />
+              <StatCard icon={<MapPin size={15} />}   value={stats.communities} label="קהילות" />
+            </div>
+          )}
         </div>
-
-        {/* ── Stats row ── */}
-        {!loading && !error && (
-          <div className="al-stats-row">
-            <StatCard icon={<Users size={18} />}    value={stats.total}       label="סה״כ בוגרים" />
-            <StatCard icon={<BookOpen size={18} />} value={stats.classes}     label="שיעורים"      />
-            <StatCard icon={<MapPin size={18} />}   value={stats.communities} label="קהילות"       />
-          </div>
-        )}
 
         {/* ── Toolbar ── */}
         {!loading && !error && (
-          <div className="al-toolbar">
-            <div className="al-toolbar-row">
+          <div className="db-toolbar">
+            <div className="db-toolbar-row">
               <input
-                className="al-search"
+                className="db-search"
                 placeholder="חיפוש לפי שם או ת״ז..."
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
               />
               <select
-                className="al-filter-select"
+                className="db-filter-select"
                 value={sortBy}
                 onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               >
@@ -426,19 +423,19 @@ export default function AlumniPage() {
                 <option value="graduatedDesc">מיון: תאריך עזיבה (מהחדש לישן)</option>
                 <option value="graduatedAsc">מיון: תאריך עזיבה (מהישן לחדש)</option>
               </select>
-              <span className="al-count">
+              <span className="db-count">
                 מציג <strong>{displayed.length}</strong> מתוך {localAlumni.length}
               </span>
               {(activeFilters > 0 || query) && (
-                <button className="al-reset-btn" onClick={resetFilters}>
+                <button className="db-reset-btn" onClick={resetFilters}>
                   ✕ נקה סינון {activeFilters > 0 && `(${activeFilters})`}
                 </button>
               )}
-              <button className="al-export-btn" onClick={() => setShowExportModal(true)}>
+              <button className="db-export-btn" onClick={() => setShowExportModal(true)}>
                 <Download size={15} /> ייצוא
               </button>
             </div>
-            <div className="al-toolbar-row al-filter-row">
+            <div className="db-toolbar-row al-filter-row">
               <label className="al-filter-field">
                 <span>שם משפחה</span>
                 <input
@@ -453,7 +450,7 @@ export default function AlumniPage() {
                 </datalist>
               </label>
               <label className="al-filter-field">
-                <span>תאריך עזיבה מ-</span>
+                <span>עזיבה מתאריך</span>
                 <input
                   type="date"
                   className="al-filter-date"
@@ -509,7 +506,7 @@ export default function AlumniPage() {
                 ))}
               </div>
               <div className="export-modal-footer">
-                <button className="al-export-btn" onClick={handleExportToExcel} disabled={selectedExportFields.size === 0}>
+                <button className="db-export-btn" onClick={handleExportToExcel} disabled={selectedExportFields.size === 0}>
                   <Download size={15} /> ייצוא ({selectedExportFields.size} שדות)
                 </button>
                 <button className="export-modal-cancel" onClick={() => setShowExportModal(false)}>בטל</button>
@@ -523,12 +520,12 @@ export default function AlumniPage() {
 
         {/* ── Table ── */}
         {!loading && !error && (
-          <div className="al-table-card">
-            <div className="al-table-scroll">
-              <table className="al-table">
+          <div className="db-table-card">
+            <div className="db-table-scroll">
+              <table className="db-table al-table">
                 <thead>
                   <tr>
-                    <th className="al-th-row-num">#</th>
+                    <th className="db-th-row-num">#</th>
                     {ALUMNI_COLUMNS.map((col) => (
                       <th key={col.key} style={{ minWidth: col.width, overflow: "visible" }}>
                         {col.key === "lastName" ? (
@@ -557,7 +554,7 @@ export default function AlumniPage() {
                         )}
                       </th>
                     ))}
-                    <th className="al-th-link">כרטיס</th>
+                    <th className="db-th-link">כרטיס</th>
                   </tr>
                 </thead>
                 <tbody ref={rowsRef}>
@@ -565,12 +562,12 @@ export default function AlumniPage() {
                     {displayed.map((alumni, idx) => (
                       <tr
                         key={alumni.id}
-                        className="al-row"
+                        className="db-row"
                         style={{ animationDelay: `${Math.min(idx, 30) * 25}ms` }}
                       >
-                        <td className="al-td-num">{idx + 1}</td>
+                        <td className="db-td-num">{idx + 1}</td>
                         {ALUMNI_COLUMNS.map((col) => (
-                          <td key={col.key} className="al-td">
+                          <td key={col.key} className="db-td">
                             <EditableCell
                               alumni={alumni}
                               col={col}
@@ -578,9 +575,9 @@ export default function AlumniPage() {
                             />
                           </td>
                         ))}
-                        <td className="al-td-link">
+                        <td className="db-td-link">
                           <button
-                            className="al-card-btn"
+                            className="db-card-btn"
                             onClick={() => navigate(`/alumni/${alumni.passportOrId || alumni.id}`)}
                             title="פתח כרטיס"
                           >
@@ -594,7 +591,7 @@ export default function AlumniPage() {
               </table>
 
               {displayed.length === 0 && (
-                <p className="al-empty">לא נמצאו בוגרים</p>
+                <p className="db-empty">לא נמצאו בוגרים</p>
               )}
             </div>
           </div>
