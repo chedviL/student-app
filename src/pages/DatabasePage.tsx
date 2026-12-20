@@ -527,20 +527,17 @@ export default function DatabasePage() {
     >
       <div className="db-shell">
 
-        {/* ── Header ── */}
+        {/* ── Header: title and numbers in one compact row, so the table gets the screen ── */}
         <div className="db-header">
           <h1 className="db-title">מסד נתונים</h1>
-          <p className="db-subtitle">סקירה כללית ועריכה ישירה של נתוני התלמידים</p>
+          {!loading && !error && (
+            <div className="db-stats-row">
+              <StatCard icon={<Users size={15} />}     value={stats.total}       label="תלמידים" />
+              <StatCard icon={<BookOpen size={15} />}  value={stats.classes}     label="שיעורים" />
+              <StatCard icon={<MapPin size={15} />}    value={stats.communities} label="קהילות"  />
+            </div>
+          )}
         </div>
-
-        {/* ── Stats row ── */}
-        {!loading && !error && (
-          <div className="db-stats-row">
-            <StatCard icon={<Users size={18} />}     value={stats.total}       label="סה״כ תלמידים" />
-            <StatCard icon={<BookOpen size={18} />}  value={stats.classes}     label="שיעורים"       />
-            <StatCard icon={<MapPin size={18} />}    value={stats.communities} label="קהילות"        />
-          </div>
-        )}
 
         {/* ── Toolbar ── */}
         {!loading && !error && (
