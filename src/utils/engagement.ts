@@ -87,3 +87,8 @@ export function weddingShortLabel(s: Pick<Student, "isEngaged" | "weddingDate">,
   return `חתונה ${fmtIsoDate(s.weddingDate)}`;
 }
 
+
+/** Engaged with a wedding date: the wedding date is his leaving date (set by the DB). */
+export function leavesAtWedding(s: Pick<Student, "isEngaged" | "weddingDate">): boolean {
+  return s.isEngaged === true && /^\d{4}-\d{2}-\d{2}$/.test(s.weddingDate || "");
+}

@@ -27,7 +27,7 @@ SELECT pg_temp.eq((SELECT count(*) FROM student_tuition_audit WHERE student_id =
        'no tuition audit entry (not a tuition change)');
 
 -- monthly tuition is not affected by engagement
-SELECT pg_temp.eq((SELECT count(*) FROM process_monthly_tuition('2026-12-01') x)::int >= 0, true, 'tuition run works');
+SELECT pg_temp.eq((SELECT count(*) FROM process_monthly_tuition(date_trunc('month', current_date)::date) x)::int >= 0, true, 'tuition run works');
 SELECT pg_temp.eq((SELECT count(*) FROM tuition_transactions WHERE student_id = '95000000-0000-0000-0000-000000000001' AND transaction_type = 'monthly_charge')::int,
                   (SELECT count(*) FROM tuition_transactions WHERE student_id = '95000000-0000-0000-0000-000000000002' AND transaction_type = 'monthly_charge')::int,
        'engaged student is charged exactly like a regular one');

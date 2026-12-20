@@ -72,3 +72,4 @@
   font-size: 12px; font-weight: 700; font-family: inherit; cursor: pointer;
 }
 .grad-chip:focus-visible { outline: 2px solid #c8863f; outline-offset: 2px; }
+.grad-banner-hint { margin-inline-start: auto; font-size: 12px; color: #8a5414; font-weight: 600; }
