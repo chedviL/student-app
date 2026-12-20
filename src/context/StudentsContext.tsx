@@ -8,7 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Student } from "../types/student";
-import { getStudents } from "../api/studentsApi";
+import { getStudents, mapRow } from "../api/studentsApi";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "./AuthContext";
 
@@ -29,58 +29,8 @@ interface StudentsState {
 
 const StudentsContext = createContext<StudentsState | null>(null);
 
-// ─── Helper: map a raw Supabase realtime row → Student ───────────────────────
-
-// מחרוזת בטוחה — שומר אפסים מובילים (חשוב למספרי טלפון)
-function s(val: unknown): string {
-  if (val === null || val === undefined) return "";
-  return String(val);
-}
-
-function mapRow(row: Record<string, unknown>): Student {
-  return {
-    id: s(row.id),
-    firstName: s(row.first_name),
-    lastName: s(row.last_name),
-    fullName: s(row.full_name),
-    className: s(row.class_name),
-    community: s(row.community),
-    hebrewDate: s(row.hebrew_date),
-    gregorianDate: s(row.gregorian_date),
-    age: s(row.age),
-    passportOrId: s(row.passport_or_id),
-    fatherId: s(row.father_id),
-    homePhone: s(row.home_phone),
-    fatherPhone: s(row.father_phone),
-    motherPhone: s(row.mother_phone),
-    contactPhone: s(row.contact_phone),
-    fatherName: s(row.father_name),
-    motherName: s(row.mother_name),
-    city: s(row.city),
-    street: s(row.street),
-    contactAddress: s(row.contact_address),
-    email: s(row.email),
-    fax: s(row.fax),
-    tuition: s(row.tuition),
-    tuitionRank: s(row.tuition_rank),
-    tuitionCurrency: row.tuition_currency ? String(row.tuition_currency) : null,
-    // tuition_start_date is type date in DB — Supabase returns YYYY-MM-DD string or null
-    tuitionStartDate: row.tuition_start_date ? String(row.tuition_start_date) : null,
-    siblings: s(row.siblings),
-    dueDateNote: s(row.due_date_note),
-    paymentMethod: s(row.payment_method),
-    paymentStatusNotes: s(row.payment_status_notes),
-    finish241023: s(row.finish_241023),
-    endOfYear: s(row.end_of_year),
-    credit: s(row.credit),
-    bankTransfer: s(row.bank_transfer),
-    boarding: s(row.boarding),
-    education: s(row.education),
-    educationType: s(row.education_type),
-    religion: s(row.religion),
-    religionStudies: s(row.religion_studies),
-  };
-}
+// Realtime rows are mapped with the same function as API rows, so no field is
+// lost on a live update (the old local copy dropped e.g. the planned leaving date).
 
 // ─── Provider ─────────────────────────────────────────────────────────────────
 

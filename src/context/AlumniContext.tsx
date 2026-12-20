@@ -79,6 +79,8 @@ function mapRow(row: Record<string, unknown>): Alumni {
     religionStudies: s(row.religion_studies),
     alumniPhone: s(row.alumni_phone),
     // שדה ייחודי לבוגרים
+    isEngaged: "is_engaged" in row ? row.is_engaged === true : undefined,
+    weddingDate: "wedding_date" in row ? (row.wedding_date ? String(row.wedding_date) : null) : undefined,
     graduatedAt: s(row.graduated_at),
   };
 }

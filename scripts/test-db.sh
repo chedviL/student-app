@@ -46,6 +46,9 @@ echo "  · migration_v7_scheduled_graduation.sql (second run — must be re-runn
 run migration_v8_monthly_age_update.sql
 echo "  · migration_v8_monthly_age_update.sql (second run — must be re-runnable)"
 "${PSQL[@]}" -d tmpl -f migration_v8_monthly_age_update.sql >/dev/null
+run migration_v9_engagement.sql
+echo "  · migration_v9_engagement.sql (second run — must be re-runnable)"
+"${PSQL[@]}" -d tmpl -f migration_v9_engagement.sql >/dev/null
 
 cd "$ROOT"
 echo "▶ Running tests (each in a fresh copy of the template)"

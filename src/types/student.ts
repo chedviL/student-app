@@ -32,6 +32,10 @@ export interface Student {
   tuitionStartDate: string | null;  // date in DB — Supabase returns YYYY-MM-DD string or null
   /** Future leaving date (YYYY-MM-DD): on that day the student moves to alumni automatically. */
   plannedGraduationDate?: string | null;
+  /** Engaged (undefined = not loaded / column not installed yet). */
+  isEngaged?: boolean;
+  /** Wedding date YYYY-MM-DD, or null. */
+  weddingDate?: string | null;
   dueDateNote: string;
   paymentMethod: string;
   paymentStatusNotes: string;
