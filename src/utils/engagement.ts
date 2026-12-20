@@ -92,3 +92,11 @@ export function weddingShortLabel(s: Pick<Student, "isEngaged" | "weddingDate">,
 export function leavesAtWedding(s: Pick<Student, "isEngaged" | "weddingDate">): boolean {
   return s.isEngaged === true && /^\d{4}-\d{2}-\d{2}$/.test(s.weddingDate || "");
 }
+
+/** YYYY-MM-DD → Hebrew month and year, e.g. "שבט תשפ״ז" (for grouping weddings by month). */
+export function hebrewMonthLabel(iso: string | null | undefined): string {
+  const full = hebrewDateLabel(iso);
+  if (!full) return "";
+  // "י״א באדר א׳ תשפ״ז" → "אדר א׳ תשפ״ז"
+  return full.replace(/^\S+\s+ב/, "");
+}

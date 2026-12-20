@@ -107,3 +107,12 @@ describe("leavesAtWedding", () => {
     expect(leavesAtWedding({ isEngaged: undefined, weddingDate: undefined })).toBe(false);
   });
 });
+
+import { hebrewMonthLabel } from "../../utils/engagement";
+describe("hebrewMonthLabel", () => {
+  it("month and year for grouping", () => {
+    expect(hebrewMonthLabel("2027-02-18")).toBe("אדר א׳ תשפ״ז");
+    expect(hebrewMonthLabel("2027-01-29")).toBe("שבט תשפ״ז");
+    expect(hebrewMonthLabel("")).toBe("");
+  });
+});

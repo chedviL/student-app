@@ -1,0 +1,117 @@
+/* ===== Engaged page (reuses the database page layout) ===== */
+.eng-rule { margin: 0; font-size: 12.5px; color: #24467f; font-weight: 600; }
+.eng-empty {
+  margin: 18px auto; max-width: 560px; text-align: center; padding: 18px;
+  background: rgba(255, 251, 244, 0.92); border: 1px solid var(--border); border-radius: 16px;
+  color: var(--text-soft); font-weight: 600;
+}
+.eng-table-scroll { max-height: calc(100dvh - 62px - 190px); }
+
+.eng-group-row td {
+  position: sticky; top: 44px; z-index: 5;
+  background: #f3e6cd; color: #5b331a; font-weight: 800; font-size: 13px;
+  padding: 6px 14px; text-align: right; border-bottom: 1px solid #e2cba3;
+}
+.eng-group-row--muted td { background: #eef0f3; color: #4a5260; }
+.eng-group-count { font-weight: 600; opacity: 0.75; }
+
+.eng-name { font-weight: 700; }
+.eng-date-cell { min-width: 150px; }
+.eng-date-btn {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px; border-radius: 8px;
+  border: 1px solid transparent; background: none; color: var(--brown-deep);
+  font-family: inherit; font-size: 13.5px; cursor: pointer;
+}
+.eng-date-btn:hover { background: rgba(200, 134, 63, 0.12); border-color: #e7d4af; }
+.eng-date-btn:focus-visible { outline: 2px solid #c8863f; outline-offset: 1px; }
+.eng-date-btn svg { opacity: 0.55; }
+.eng-missing { color: #9a3412; font-weight: 700; }
+
+.eng-inline-edit { display: inline-flex; align-items: center; gap: 4px; }
+.eng-date-input {
+  padding: 4px 6px; border-radius: 8px; border: 1.5px solid var(--border);
+  font-family: inherit; font-size: 13px; background: #fff; color: var(--brown-deep);
+}
+.eng-warn { display: block; margin-top: 4px; font-size: 11.5px; color: #9a3412; font-weight: 700; white-space: normal; }
+
+.eng-when { font-weight: 700; color: #24467f; }
+.eng-when--soon { color: #9a3412; }
+
+.eng-actions { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px; white-space: nowrap; }
+.eng-icon-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px;
+  border-radius: 8px; border: 1px solid #e7d4af; background: #fffdf8; color: #8a5414; cursor: pointer;
+}
+.eng-icon-btn--ok { background: #ecfdf5; border-color: #a7e3c4; color: #166534; }
+.eng-icon-btn:disabled { opacity: 0.6; cursor: default; }
+.eng-small-btn {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; border-radius: 8px;
+  border: 1px solid #e7d4af; background: #fffdf8; color: #6b3f12;
+  font-family: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+}
+.eng-small-btn--danger { background: #fef2f2; border-color: #f3b4b4; color: #991b1b; }
+.eng-small-btn:disabled { opacity: 0.6; cursor: default; }
+.eng-icon-btn:focus-visible, .eng-small-btn:focus-visible { outline: 2px solid #c8863f; outline-offset: 1px; }
+.eng-confirm { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: #991b1b; font-weight: 700; }
+
+/* add panel */
+.eng-add {
+  display: flex; flex-direction: column; gap: 8px; padding: 10px 12px;
+  border: 1px dashed #d9bf8f; border-radius: 14px; background: #fffdf8;
+}
+.eng-add > .eng-small-btn { align-self: flex-start; }
+.eng-add-search { width: 100%; box-sizing: border-box; }
+.eng-add-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.eng-add-option {
+  width: 100%; display: flex; gap: 10px; align-items: center; text-align: right;
+  padding: 7px 10px; border-radius: 10px; border: 1px solid #efe1c6; background: #fff;
+  font-family: inherit; font-size: 13.5px; color: var(--brown-deep); cursor: pointer;
+}
+.eng-add-option:hover, .eng-add-option:focus-visible { background: #fff4df; outline: none; border-color: #d9a24e; }
+.eng-add-option span { color: var(--text-soft); font-size: 12.5px; }
+.eng-add-none { color: var(--text-soft); font-size: 13px; padding: 4px 2px; }
+.eng-add-form { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.eng-add-picked { font-size: 14px; }
+.eng-add-date { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 700; flex-wrap: wrap; }
+.eng-add-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.eng-heb-small { font-size: 12px; color: var(--text-soft); }
+
+/* recently married */
+.eng-recent {
+  margin-top: 14px; padding: 12px 14px; border-radius: 16px;
+  background: rgba(255, 251, 244, 0.92); border: 1px solid var(--border);
+}
+.eng-recent-title { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 15px; color: var(--brown); }
+.eng-recent-list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.eng-recent-item {
+  display: inline-flex; gap: 8px; align-items: center; padding: 5px 10px; border-radius: 999px;
+  border: 1px solid #e7d4af; background: #fff; font-family: inherit; font-size: 13px; color: var(--brown-deep); cursor: pointer;
+}
+.eng-recent-item:hover { background: #fff4df; }
+
+@media (max-width: 520px) {
+  .eng-table-scroll { max-height: calc(100dvh - 62px - 16px); }
+  .eng-add-form { flex-direction: column; align-items: stretch; }
+}
+
+/* phone: each student is a card (the wide table does not fit) */
+@media (max-width: 640px) {
+  .eng-table-scroll { max-height: none; overflow: visible; }
+  .eng-table, .eng-table tbody { display: block; width: 100%; }
+  .eng-table thead { display: none; }
+  .eng-table .eng-group-row { display: block; }
+  .eng-table .eng-group-row td { display: block; position: static; border-radius: 0; }
+  .eng-table tr.db-row {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px;
+    padding: 10px 14px; border-bottom: 1px solid #eddcc0;
+  }
+  .eng-table tr.db-row td { padding: 0; text-align: right; max-width: none; white-space: normal; }
+  .eng-table tr.db-row td.db-td-num { display: none; }
+  .eng-table tr.db-row td[data-label]::before {
+    content: attr(data-label); display: block; font-size: 11px; font-weight: 700; color: var(--text-soft);
+  }
+  .eng-table tr.db-row td.eng-name, .eng-table tr.db-row td.eng-first { font-size: 15px; }
+  .eng-table tr.db-row td.eng-date-cell { grid-column: 1 / -1; }
+  .eng-table tr.db-row td.eng-actions { grid-column: 1 / -1; justify-content: flex-start; padding-top: 4px; }
+  .eng-date-btn { padding: 2px 0; }
+}
