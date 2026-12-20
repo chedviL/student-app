@@ -97,3 +97,13 @@ describe("saving the fields", () => {
     expect(diffStudent(engaged, { ...engaged, isEngaged: false, weddingDate: null })).toEqual({ isEngaged: false, weddingDate: null });
   });
 });
+
+import { leavesAtWedding } from "../../utils/engagement";
+describe("leavesAtWedding", () => {
+  it("only engaged with a valid wedding date", () => {
+    expect(leavesAtWedding({ isEngaged: true, weddingDate: "2027-02-18" })).toBe(true);
+    expect(leavesAtWedding({ isEngaged: true, weddingDate: null })).toBe(false);
+    expect(leavesAtWedding({ isEngaged: false, weddingDate: "2027-02-18" })).toBe(false);
+    expect(leavesAtWedding({ isEngaged: undefined, weddingDate: undefined })).toBe(false);
+  });
+});

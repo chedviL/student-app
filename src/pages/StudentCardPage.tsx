@@ -9,6 +9,7 @@ import { diffStudent } from "../utils/studentHelpers";
 import type { Alumni, Student } from "../types/student";
 import GraduateDialog from "../components/students/GraduateDialog";
 import { EngagementEdit, EngagementView } from "../components/students/Engagement";
+import { leavesAtWedding } from "../utils/engagement";
 import { fmtIsoDate } from "../utils/graduation";
 import { useStudentTuition } from "../hooks/useStudentTuition";
 import { TuitionModal } from "../components/tuition/TuitionModal";
@@ -194,7 +195,11 @@ export default function StudentCardPage() {
       const saved = await updateStudent(student.id, patch);
       // עדכון מיידי ב-Context — בלי המתנה ל-Realtime
       updateLocal(saved);
-      toast.success("הנתונים נשמרו בהצלחה");
+      toast.success(
+        ("isEngaged" in patch || "weddingDate" in patch) && leavesAtWedding(saved) && saved.plannedGraduationDate
+          ? `נשמר. ב-${fmtIsoDate(saved.plannedGraduationDate)} התלמיד יעבור לבוגרים אוטומטית`
+          : "הנתונים נשמרו בהצלחה"
+      );
       setEditMode(false);
       setDraft({});
     } catch (err) {
@@ -309,9 +314,14 @@ export default function StudentCardPage() {
             <div className="grad-banner" role="note">
               <CalendarClock size={16} />
               <span>
-                עזיבה מתוכננת ב-<b>{fmtIsoDate(student.plannedGraduationDate)}</b>. בתאריך הזה התלמיד יעבור לבוגרים אוטומטית.
+                {leavesAtWedding(student) ? "עזיבה בתאריך החתונה, " : "עזיבה מתוכננת ב-"}
+                <b>{fmtIsoDate(student.plannedGraduationDate)}</b>. בתאריך הזה התלמיד יעבור לבוגרים אוטומטית.
               </span>
-              <button className="grad-banner-btn" onClick={() => setGraduateOpen(true)}>שינוי או ביטול</button>
+              {leavesAtWedding(student) ? (
+                <span className="grad-banner-hint">לשינוי: עריכת תאריך החתונה</span>
+              ) : (
+                <button className="grad-banner-btn" onClick={() => setGraduateOpen(true)}>שינוי או ביטול</button>
+              )}
             </div>
           )}
 

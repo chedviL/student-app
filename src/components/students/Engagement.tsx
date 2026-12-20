@@ -70,6 +70,13 @@ export function EngagementEdit({
           {heb && <span className="eng-heb">{heb}</span>}
         </label>
       )}
+      {engaged && draft.weddingDate && (
+        <span className={`eng-note${draft.weddingDate <= israelToday() ? " eng-note--now" : ""}`} role="status">
+          {draft.weddingDate <= israelToday()
+            ? "התאריך היום או שכבר עבר: אחרי השמירה התלמיד יעבור לבוגרים הלילה."
+            : "בתאריך החתונה התלמיד יעבור לבוגרים אוטומטית."}
+        </span>
+      )}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { graduateStudent } from "../../api/alumniApi";
 import { updateStudent } from "../../api/studentsApi";
 import { useDialog } from "../../hooks/useDialog";
 import { fmtIsoDate, graduateErrorMessage, isFutureLeavingDate, israelToday } from "../../utils/graduation";
+import { leavesAtWedding } from "../../utils/engagement";
 import "./GraduateDialog.css";
 
 /**
@@ -26,6 +27,8 @@ export default function GraduateDialog({
   onScheduled: (updated: Student) => void;
 }) {
   const planned = student.plannedGraduationDate || "";
+  // engaged with a wedding date: the leaving date is the wedding date (DB rule v10)
+  const atWedding = leavesAtWedding(student);
   const [date, setDate] = useState(planned);
   const [busy, setBusy] = useState<"" | "save" | "cancel">("");
   const [error, setError] = useState("");
@@ -38,6 +41,7 @@ export default function GraduateDialog({
 
   async function confirm() {
     if (!date) { setError("יש להזין תאריך עזיבה"); return; }
+    if (atWedding && future) { setError("תאריך העזיבה הוא תאריך החתונה. כדי לשנות אותו, משנים את תאריך החתונה בכרטיס התלמיד."); return; }
     setBusy("save");
     setError("");
     try {
@@ -72,7 +76,13 @@ export default function GraduateDialog({
         {planned && (
           <p className="grad-planned">
             <CalendarClock size={15} />
-            נקבעה עזיבה ל-{fmtIsoDate(planned)}
+            {atWedding ? `עזיבה בתאריך החתונה, ${fmtIsoDate(planned)}` : `נקבעה עזיבה ל-${fmtIsoDate(planned)}`}
+          </p>
+        )}
+        {atWedding && (
+          <p className="grad-explain grad-explain--future" role="note">
+            תאריך העזיבה הוא תאריך החתונה. כדי לשנות אותו, משנים את תאריך החתונה בכרטיס התלמיד.
+            אפשר להעביר לבוגרים כבר עכשיו, בבחירת תאריך של היום או מוקדם יותר.
           </p>
         )}
 
@@ -108,7 +118,7 @@ export default function GraduateDialog({
           <button
             className={`grad-btn grad-btn--primary${future ? " grad-btn--future" : ""}`}
             onClick={confirm}
-            disabled={!!busy || !date || unchanged}
+            disabled={!!busy || !date || unchanged || (atWedding && future)}
           >
             {busy === "save" ? <Loader2 size={16} className="spin" /> : future ? <CalendarClock size={16} /> : <GraduationCap size={16} />}
             {busy === "save"
@@ -117,7 +127,7 @@ export default function GraduateDialog({
                 ? (planned ? "עדכן תאריך עזיבה" : "קבע עזיבה")
                 : "העבר לבוגרים עכשיו"}
           </button>
-          {planned && (
+          {planned && !atWedding && (
             <button className="grad-btn grad-btn--danger" onClick={cancelPlanned} disabled={!!busy}>
               {busy === "cancel" ? <Loader2 size={16} className="spin" /> : null}
               בטל עזיבה מתוכננת
