@@ -22,6 +22,7 @@ const pageImports = {
   alumni:      () => import("../pages/AlumniPage"),
   alumniCard:  () => import("../pages/AlumniCardPage"),
   payments:    () => import("../pages/PaymentsPage"),
+  engaged:     () => import("../pages/EngagedPage"),
   ai:          () => import("../pages/AIAssistantPage"),
   feedback:    () => import("../pages/FeedbackPage"),
   setPassword: () => import("../pages/SetPasswordPage"),
@@ -36,6 +37,7 @@ const TuitionPage       = lazy(pageImports.tuition);
 const AlumniPage        = lazy(pageImports.alumni);
 const AlumniCardPage    = lazy(pageImports.alumniCard);
 const PaymentsPage      = lazy(pageImports.payments);
+const EngagedPage       = lazy(pageImports.engaged);
 const AIAssistantPage   = lazy(pageImports.ai);
 const FeedbackPage      = lazy(pageImports.feedback);
 const SetPasswordPage   = lazy(pageImports.setPassword);
@@ -208,6 +210,8 @@ function AppRoutes() {
         <Route path="/alumni" element={<AlumniPage />} />
         <Route path="/alumni/:alumniId" element={<AlumniCardPage />} />
         <Route path="/payments" element={<PaymentsPage />} />
+        <Route path="/engaged" element={<EngagedPage />} />
+        {/* not in the menu any more (replaced by "מאורסים"); kept reachable by its address */}
         <Route path="/ai" element={<AIAssistantPage />} />
         <Route path="/feedback" element={<FeedbackPage />} />
       </Route>

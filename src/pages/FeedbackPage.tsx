@@ -26,6 +26,7 @@ const PAGE_NAMES: Record<string, string> = {
   "/edit": "עריכה",
   "/alumni": "בוגרים",
   "/payments": "תשלומים",
+  "/engaged": "מאורסים",
   "/ai": "עוזר AI",
 };
 
