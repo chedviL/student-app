@@ -1,3 +1,4 @@
+import { Gem } from "lucide-react";
 import type { Student } from "../../types/student";
 import { fmtIsoDate, israelToday } from "../../utils/graduation";
 import { daysUntil, hebrewDateLabel, weddingShortLabel, weddingStatus } from "../../utils/engagement";
@@ -12,7 +13,8 @@ export function EngagementChip({ student, today }: { student: Fields; today?: st
   const heb = hebrewDateLabel(student.weddingDate);
   return (
     <span className={`eng-chip eng-chip--${st}`} title={heb ? `תאריך החתונה: ${heb}` : undefined}>
-      💍 {weddingShortLabel(student, today)}
+      <Gem size={12} aria-hidden="true" />
+      {weddingShortLabel(student, today)}
     </span>
   );
 }

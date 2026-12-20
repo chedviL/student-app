@@ -50,3 +50,20 @@ SELECT pg_temp.eq((SELECT is_engaged::text || '|' || coalesce(wedding_date::text
 -- move function still closed to the app
 SELECT pg_temp.check(NOT has_function_privilege('authenticated', 'public._move_student_to_alumni(uuid,date,text)', 'EXECUTE'), 'move function closed to app');
 SELECT pg_temp.check(NOT has_function_privilege('anon', 'public._move_student_to_alumni(uuid,date,text)', 'EXECUTE'), 'move function closed to anon');
+
+-- rollback, then graduation still works (v7 behaviour); re-applying v9 works again
+INSERT INTO students (id, last_name, passport_or_id, is_engaged, wedding_date) VALUES
+ ('95000000-0000-0000-0000-000000000003', 'אחרי-ביטול', '950000003', true, '2027-03-01'),
+ ('95000000-0000-0000-0000-000000000004', 'אחרי-התקנה', '950000004', true, '2027-04-01');
+\i supabase/migration_v9_rollback.sql
+SET ROLE authenticated;
+SELECT pg_temp.check((graduate_student('95000000-0000-0000-0000-000000000003', '2026-12-20')).id IS NOT NULL, 'after rollback: graduation still works');
+RESET ROLE;
+SELECT pg_temp.eq((SELECT is_engaged::text FROM alumni WHERE id = '95000000-0000-0000-0000-000000000003'), 'false', 'after rollback: data not copied (expected, v7 function)');
+SELECT pg_temp.check(NOT has_function_privilege('authenticated', 'public._move_student_to_alumni(uuid,date,text)', 'EXECUTE'), 'after rollback: move function still closed');
+\i supabase/migration_v9_engagement.sql
+SET ROLE authenticated;
+SELECT pg_temp.check((graduate_student('95000000-0000-0000-0000-000000000004', '2026-12-20')).id IS NOT NULL, 're-applied v9: graduation works');
+RESET ROLE;
+SELECT pg_temp.eq((SELECT is_engaged::text || '|' || wedding_date::text FROM alumni WHERE id = '95000000-0000-0000-0000-000000000004'), 'true|2027-04-01', 're-applied v9: data copied again');
+SELECT pg_temp.eq((SELECT count(*) FROM graduation_log WHERE student_id::text LIKE '95000000%' AND status = 'moved')::int, 4, 'every move logged');

@@ -1,7 +1,7 @@
 import { Fragment, useMemo, useState, useCallback, useRef, useEffect, useDeferredValue } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
-import { Users, BookOpen, MapPin, Check, X, Loader2, Pencil, Download, UserPlus, GraduationCap, Copy, CalendarClock } from "lucide-react";
+import { Users, BookOpen, MapPin, Check, X, Loader2, Pencil, Download, UserPlus, GraduationCap, Copy, CalendarClock, Gem } from "lucide-react";
 import { exportToExcel, todayStr } from "../utils/excelExport";
 import type { ExportColDef } from "../utils/excelExport";
 import { useStudents } from "../context/StudentsContext";
@@ -568,7 +568,7 @@ export default function DatabasePage() {
                   onClick={() => setEngagedOnly((v) => !v)}
                   title="הצג רק מאורסים, לפי תאריך החתונה הקרוב"
                 >
-                  💍 מאורסים ({engagedCount})
+                  <Gem size={14} aria-hidden="true" /> מאורסים ({engagedCount})
                 </button>
               )}
               <span className="db-count">

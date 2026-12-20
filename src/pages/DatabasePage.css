@@ -754,6 +754,7 @@
 
 /* ── engaged filter + wedding column ── */
 .db-engaged-btn {
+  display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 12px; border-radius: 10px; font-family: inherit; font-size: 13px; font-weight: 700;
   border: 1px solid #b9cdf3; background: #fff; color: #24467f; cursor: pointer; white-space: nowrap;
 }
