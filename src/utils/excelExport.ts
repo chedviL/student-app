@@ -1,3 +1,4 @@
+import { formatDateOrEmpty } from './dateHelpers';
 
 export type ExportColDef = {
   key: string;
@@ -9,18 +10,7 @@ function formatCellValue(raw: unknown, type?: ExportColDef['type']): string | nu
   const str = String(raw ?? '');
   if (!str) return '';
 
-  if (type === 'date') {
-    // YYYY-MM-DD → DD.MM.YYYY
-    const m = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    if (m) return `${m[3]}.${m[2]}.${m[1]}`;
-    // Excel serial
-    const n = Number(str);
-    if (!isNaN(n) && n > 1000 && n < 100000) {
-      const d = new Date(new Date(1899, 11, 30).getTime() + n * 86400000);
-      return `${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;
-    }
-    return str;
-  }
+  if (type === 'date') return formatDateOrEmpty(str);
 
   if (type === 'currency_ils') {
     const n = parseFloat(str);
