@@ -20,6 +20,7 @@ import { usePersistentState } from "../hooks/usePersistentState";
 import { useDialog } from "../hooks/useDialog";
 import { useToast } from "../context/ToastContext";
 import { useFadeOnChange } from "../hooks/useFadeOnChange";
+import { formatDateOrEmpty } from "../utils/dateHelpers";
 import { SkeletonTable } from "../components/common/Skeleton";
 
 // ─── Column definitions ───────────────────────────────────────────────────────
@@ -58,30 +59,7 @@ const COLUMNS: ColDef[] = [
 
 // ─── Filter components (same pattern as SortedListsPage) ─────────────────────
 
-// ─── Format gregorian date DD.MM.YYYY ────────────────────────────────────────
-function fmtDate(val: string | undefined): string {
-  if (!val) return "";
-  // already has dots → return as-is
-  if (val.includes(".")) return val;
-  // YYYY-MM-DD → DD.MM.YYYY
-  const m = val.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) return `${m[3]}.${m[2]}.${m[1]}`;
-  // MM/DD/YYYY → DD.MM.YYYY
-  const m2 = val.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (m2) return `${m2[2].padStart(2,"0")}.${m2[1].padStart(2,"0")}.${m2[3]}`;
-  // Excel serial number (e.g. 39407) → DD.MM.YYYY
-  const n = Number(val);
-  if (!isNaN(n) && n > 1000 && n < 100000) {
-    // Excel epoch: 1 Jan 1900 = day 1 (with leap year bug: day 60 = 29 Feb 1900 which didn't exist)
-    const excelEpoch = new Date(1899, 11, 30); // 30 Dec 1899
-    const date = new Date(excelEpoch.getTime() + n * 86400000);
-    const d = String(date.getDate()).padStart(2, "0");
-    const mo = String(date.getMonth() + 1).padStart(2, "0");
-    const y = date.getFullYear();
-    return `${d}.${mo}.${y}`;
-  }
-  return val;
-}
+const fmtDate = (val: string | undefined) => formatDateOrEmpty(val);
 
 function FilterInput({
   label, options, value, onChange,

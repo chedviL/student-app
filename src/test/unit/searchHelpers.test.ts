@@ -51,7 +51,10 @@ describe("leaving date filter", () => {
     expect(toIsoDate("2026-09-22T10:15:00+00:00")).toBe("2026-09-22");
     expect(toIsoDate("2026-09-22 10:15:00.123+00")).toBe("2026-09-22");
     expect(toIsoDate("22.09.2026")).toBe("2026-09-22");
-    expect(toIsoDate("9/22/2026")).toBe("2026-09-22");
+    expect(toIsoDate("22/9/2026")).toBe("2026-09-22");
+    // day first, like the database: 01/05/2010 is 1 May, not 5 January
+    expect(toIsoDate("01/05/2010")).toBe("2010-05-01");
+    expect(toIsoDate("5/1/2010")).toBe("2010-01-05");
     expect(toIsoDate("46287")).toBe("2026-09-22");
     expect(toIsoDate("")).toBe("");
     expect(toIsoDate(undefined)).toBe("");

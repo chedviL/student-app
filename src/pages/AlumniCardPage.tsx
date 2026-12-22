@@ -7,19 +7,13 @@ import { updateAlumnus } from "../api/alumniApi";
 import type { Alumni } from "../types/student";
 import { useStudentTuition } from "../hooks/useStudentTuition";
 import { TuitionModal } from "../components/tuition/TuitionModal";
-import { formatDate } from "../utils/dateHelpers";
+import { formatDate, formatDateOrEmpty } from "../utils/dateHelpers";
 import "./AlumniPage.css";
 import { useGoBack } from '../hooks/useGoBack';
 import { useToast } from "../context/ToastContext";
 import { SkeletonProfile } from "../components/common/Skeleton";
 
-function fmtDate(val: string | undefined): string {
-  if (!val) return "";
-  if (val.includes(".")) return val;
-  const m = val.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (m) return `${m[3]}.${m[2]}.${m[1]}`;
-  return val;
-}
+const fmtDate = (val: string | undefined) => formatDateOrEmpty(val);
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -110,7 +104,11 @@ export default function AlumniCardPage() {
   const [showTuition, setShowTuition] = useState(false);
 
   const alumnus = useMemo(
-    () => alumni.find((a) => String(a.passportOrId || a.id || "") === String(alumniId || "")) ?? null,
+    // the address can hold the ID number or the internal id (like the student card)
+    () => alumni.find((a) => {
+      const key = String(alumniId || "");
+      return (!!a.passportOrId && String(a.passportOrId) === key) || String(a.id) === key;
+    }) ?? null,
     [alumni, alumniId]
   );
 

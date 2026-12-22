@@ -34,7 +34,7 @@ export function matchesEmail(word: string, email: string | null | undefined): bo
 
 /**
  * ממיר תאריך שמגיע ממסד הנתונים או מאקסל לפורמט YYYY-MM-DD.
- * תומך ב: ISO (עם או בלי שעה), DD.MM.YYYY, M/D/YYYY, ומספר סידורי של אקסל.
+ * תומך ב: ISO (עם או בלי שעה), D.M.YYYY, D/M/YYYY (היום קודם, כמו במסד), ומספר סידורי של אקסל.
  * מחזיר "" כשאין תאריך או שלא ניתן לפענח.
  */
 export function toIsoDate(value: string | null | undefined): string {
@@ -42,10 +42,8 @@ export function toIsoDate(value: string | null | undefined): string {
   if (!v) return "";
   let m = v.match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m = v.match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})$/);
+  m = v.match(/^(\d{1,2})[./](\d{1,2})[./](\d{4})$/);
   if (m) return `${m[3]}-${m[2].padStart(2, "0")}-${m[1].padStart(2, "0")}`;
-  m = v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
-  if (m) return `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}`;
   const n = Number(v);
   if (!isNaN(n) && n > 1000 && n < 100000) {
     const date = new Date(Date.UTC(1899, 11, 30) + Math.round(n) * 86400000);
