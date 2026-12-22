@@ -171,3 +171,44 @@
   .feedback-type-hint { text-align: right; }
   .feedback-row { flex-direction: column; }
 }
+
+/* ── attachments ── */
+.feedback-field > span small { font-weight: 500; color: var(--text-soft); }
+.feedback-drop {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 14px; border: 1.5px dashed var(--border); border-radius: 12px;
+  background: #fffdf8; transition: border-color .15s, background .15s;
+}
+.feedback-drop.dragging { border-color: var(--gold); background: #fbebcf; }
+.feedback-attach-btn { padding: 9px 16px; font-size: 14px; }
+.feedback-drop-hint { font-size: 13px; color: var(--text-soft); line-height: 1.6; flex: 1; min-width: 180px; }
+.feedback-drop-hint kbd {
+  font: inherit; font-size: 11px; padding: 1px 5px; border: 1px solid var(--border);
+  border-bottom-width: 2px; border-radius: 4px; background: #fff; direction: ltr; display: inline-block;
+}
+.feedback-files { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.feedback-file {
+  display: flex; align-items: center; gap: 10px; padding: 6px 10px;
+  border: 1px solid var(--border); border-radius: 10px; background: #fff;
+}
+.feedback-file img, .feedback-file-icon {
+  width: 40px; height: 40px; flex: none; border-radius: 6px; object-fit: cover;
+  background: var(--bg-light); display: inline-flex; align-items: center; justify-content: center; color: var(--brown);
+}
+.feedback-file-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.feedback-file-size { font-size: 12px; color: var(--text-soft); direction: ltr; }
+.feedback-file-remove {
+  border: none; background: transparent; color: var(--text-soft); cursor: pointer;
+  width: 32px; height: 32px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+}
+.feedback-file-remove:hover { background: #fde8e4; color: #8e2a1a; }
+.feedback-file-error { font-size: 13px; color: #8e2a1a; }
+.feedback-link-btn {
+  border: none; background: none; padding: 0; font: inherit; font-weight: 700;
+  color: inherit; text-decoration: underline; cursor: pointer;
+}
+@media (max-width: 600px) {
+  .feedback-drop { flex-direction: column; align-items: stretch; text-align: center; }
+}
+@media (hover: none) and (pointer: coarse) { .feedback-desk-hint { display: none; } }
+.feedback-drop-hint .nowrap { white-space: nowrap; }
