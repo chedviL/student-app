@@ -43,7 +43,7 @@
 .eng-date-btn svg { opacity: 0.55; }
 .eng-missing { color: #9a3412; font-weight: 700; }
 
-.eng-inline-edit { display: inline-flex; align-items: center; gap: 4px; }
+.eng-inline-edit { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .eng-date-input {
   padding: 4px 6px; border-radius: 8px; border: 1.5px solid var(--border);
   font-family: inherit; font-size: 13px; background: #fff; color: var(--brown-deep);

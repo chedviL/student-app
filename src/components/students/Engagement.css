@@ -19,6 +19,6 @@
 .eng-check input { width: 18px; height: 18px; accent-color: #24467f; cursor: pointer; }
 .eng-date { display: flex; flex-direction: column; gap: 3px; font-size: 13px; }
 .eng-date-val { white-space: nowrap; direction: ltr; unicode-bidi: isolate; }
-.eng-date input { width: 100%; min-width: 0; box-sizing: border-box; }
+.eng-date input[type="date"] { min-width: 0; box-sizing: border-box; }
 .eng-note { font-size: 12px; color: #24467f; font-weight: 600; }
 .eng-note--now { color: #9a3412; }
