@@ -2,6 +2,7 @@ import { Gem } from "lucide-react";
 import type { Student } from "../../types/student";
 import { fmtIsoDate, israelToday } from "../../utils/graduation";
 import { daysUntil, hebrewDateLabel, weddingShortLabel, weddingStatus } from "../../utils/engagement";
+import { HebrewDateInput } from "./HebrewDateInput";
 import "./Engagement.css";
 
 type Fields = Pick<Student, "isEngaged" | "weddingDate">;
@@ -58,17 +59,15 @@ export function EngagementEdit({
         מאורס
       </label>
       {engaged && (
-        <label className="eng-date">
+        <div className="eng-date" role="group" aria-label="תאריך חתונה">
           <span>תאריך חתונה</span>
-          <input
-            type="date"
-            className="profile-edit-input"
-            value={draft.weddingDate ?? ""}
-            onChange={(e) => onChange({ weddingDate: e.target.value || null })}
-            aria-label="תאריך חתונה"
+          <HebrewDateInput
+            idPrefix="card-wedding"
+            value={draft.weddingDate}
+            onChange={(iso) => onChange({ weddingDate: iso })}
           />
           {heb && <span className="eng-heb">{heb}</span>}
-        </label>
+        </div>
       )}
       {engaged && draft.weddingDate && (
         <span className={`eng-note${draft.weddingDate <= israelToday() ? " eng-note--now" : ""}`} role="status">

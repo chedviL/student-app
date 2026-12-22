@@ -10,6 +10,7 @@ import { daysUntil, hebrewDateLabel, hebrewMonthLabel } from "../utils/engagemen
 import { usePersistentState } from "../hooks/usePersistentState";
 import { useToast } from "../context/ToastContext";
 import { SkeletonTable } from "../components/common/Skeleton";
+import { HebrewDateInput } from "../components/students/HebrewDateInput";
 import type { Student } from "../types/student";
 import "./DatabasePage.css";
 import "./EngagedPage.css";
@@ -154,9 +155,9 @@ export default function EngagedPage() {
         <td className="db-td eng-date-cell" data-label="תאריך חתונה">
           {editing ? (
             <span className="eng-inline-edit">
-              <input type="date" className="eng-date-input" value={editDate} autoFocus
-                aria-label={`תאריך חתונה של ${fullName(s)}`}
-                onChange={(e) => setEditDate(e.target.value)}
+              <HebrewDateInput idPrefix={`wed-${s.id}`} gregorianClassName="eng-date-input" autoFocus
+                value={editDate || null}
+                onChange={(iso) => setEditDate(iso || "")}
                 onKeyDown={(e) => { if (e.key === "Enter") saveDate(s); if (e.key === "Escape") setEditId(null); }} />
               <button className="eng-icon-btn eng-icon-btn--ok" onClick={() => saveDate(s)} disabled={busy} title="שמור">
                 {busy ? <Loader2 size={14} className="spin" /> : <Check size={14} />}
@@ -367,12 +368,13 @@ function AddEngaged({ students, today, onDone, onSaved }: {
       ) : (
         <div className="eng-add-form">
           <span className="eng-add-picked"><b>{fullName(picked)}</b> {picked.className && `· ${picked.className}`}</span>
-          <label className="eng-add-date">
+          <div className="eng-add-date" role="group" aria-label="תאריך חתונה">
             <span>תאריך חתונה</span>
-            <input type="date" className="eng-date-input" value={date} autoFocus onChange={(e) => setDate(e.target.value)}
+            <HebrewDateInput idPrefix="add-wedding" gregorianClassName="eng-date-input" autoFocus
+              value={date || null} onChange={(iso) => setDate(iso || "")}
               onKeyDown={(e) => { if (e.key === "Enter" && !busy) submit(); }} />
             {heb && <span className="eng-heb-small">{heb}</span>}
-          </label>
+          </div>
           {date && date <= today && <span className="eng-warn">התאריך היום או שכבר עבר: התלמיד יעבור לבוגרים הלילה</span>}
           {!date && <span className="eng-heb-small">אפשר לשמור גם בלי תאריך ולהוסיף אותו אחר כך</span>}
           <span className="eng-add-actions">
