@@ -55,3 +55,61 @@ describe('Gregorian → Hebrew and back', () => {
     expect(isoToHebrew('bad')).toBeNull();
   });
 });
+
+import { parseHebrewDateText, parseGematria, weekdayLabel, isShabbat } from '../../utils/hebrewCalendar';
+
+describe('typing a Hebrew date', () => {
+  const TODAY = '2026-12-22'; // י״ב בטבת תשפ״ז
+  const iso = (t: string) => { const r = parseHebrewDateText(t, TODAY); return r.ok ? r.iso : r.reason; };
+  it('gematria', () => {
+    expect(parseGematria('ט״ו')).toBe(15);
+    expect(parseGematria('טו')).toBe(15);
+    expect(parseGematria('תשפ"ז')).toBe(787);
+    expect(parseGematria('15')).toBe(15);
+    expect(parseGematria('abc')).toBeNaN();
+  });
+  it('the usual ways to write it', () => {
+    for (const t of ['ט"ו בשבט', 'ט״ו בשבט', 'טו שבט', '15 שבט', 'ט"ו שבט תשפ"ז', 'ט״ו בשבט ה׳תשפ״ז', '15 בשבט 5787', 'ט"ו, שבט']) {
+      expect(iso(t), t).toBe('2027-01-23');
+    }
+  });
+  it('without a year: the next time it comes', () => {
+    expect(iso('א טבת')).toBe('2027-12-31');   // 1 Tevet 5787 passed (it was 11.12.2026) → 5788
+    expect(iso('יב טבת')).toBe('2026-12-22');  // today counts
+    expect(iso('א ניסן')).toBe('2027-04-08');
+  });
+  it('Adar', () => {
+    expect(iso('י"א אדר א')).toBe('2027-02-18');
+    expect(iso('י"א באדר א׳')).toBe('2027-02-18');
+    expect(iso('יא אדר ראשון')).toBe('2027-02-18');
+    expect(iso('י"ד אדר ב')).toBe('2027-03-23');
+    expect(iso('יד אדר שני')).toBe('2027-03-23');
+    expect(iso('יד אדר')).toBe('whichAdar');                 // 5787 is leap: must say which
+    expect(iso('יד אדר תשפ"ח')).toBe(hebrewToIso(5788, 'Adar', 14)); // regular year: plain Adar
+    expect(iso('יד אדר ב תשפ"ח')).toBe(hebrewToIso(5788, 'Adar', 14));
+  });
+  it('other months and spellings', () => {
+    expect(iso('ז חשון')).toBe(hebrewToIso(5788, 'Heshvan', 7));
+    expect(iso('ז מרחשוון')).toBe(hebrewToIso(5788, 'Heshvan', 7));
+    expect(iso('כ"ה כסליו')).toBe(hebrewToIso(5788, 'Kislev', 25));
+    expect(iso('ט באב')).toBe(hebrewToIso(5787, 'Av', 9));
+    expect(iso('ט מנחם אב')).toBe(hebrewToIso(5787, 'Av', 9));
+    expect(iso('ה אייר')).toBe(hebrewToIso(5787, 'Iyar', 5));
+    expect(iso('ה איר')).toBe(hebrewToIso(5787, 'Iyar', 5));
+    expect(iso('ו סיון')).toBe(hebrewToIso(5787, 'Sivan', 6));
+  });
+  it('what is wrong is said, not guessed', () => {
+    expect(iso('')).toBe('empty');
+    expect(iso('ט"ו')).toBe('noMonth');
+    expect(iso('שבט')).toBe('noDay');
+    expect(iso('ל טבת תשפ"ז')).toBe('badDay');  // Tevet 5787 has 29 days
+    expect(iso('בלה בלה')).toBe('noMonth');
+    expect(iso('ט"ו שבט 1999')).toBe('unknown');
+  });
+  it('weekday and Shabbat', () => {
+    expect(weekdayLabel('2027-01-23')).toBe('יום שבת');
+    expect(isShabbat('2027-01-23')).toBe(true);
+    expect(isShabbat('2027-02-18')).toBe(false);
+    expect(weekdayLabel('2027-02-18')).toBe('יום חמישי');
+  });
+});

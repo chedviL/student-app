@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { israelToday } from "../../utils/graduation";
 import {
   HEBREW_MONTH_LABEL, hebrewDayLabel, hebrewMonthDays, hebrewMonths, hebrewToIso, hebrewYearLabel, isoToHebrew,
-  type HebrewMonthKey,
+  isShabbat, parseHebrewDateText, weekdayLabel,
+  type HebrewMonthKey, type ParsedHebrew,
 } from "../../utils/hebrewCalendar";
+import { fmtIsoDate, israelToday } from "../../utils/graduation";
+import { daysUntil } from "../../utils/engagement";
+import { Check } from "lucide-react";
 import "./HebrewDateInput.css";
 
 type Sel = { year: number | ""; month: HebrewMonthKey | ""; day: number | "" };
@@ -30,6 +33,18 @@ export function HebrewDateInput({
   const today = israelToday();
   const thisYear = isoToHebrew(today)?.year ?? 5787;
   const [sel, setSel] = useState<Sel>(() => fromIso(value));
+  const [text, setText] = useState("");
+  const [parsed, setParsed] = useState<ParsedHebrew | null>(null);
+
+  function typed(t: string) {
+    setText(t);
+    const r = parseHebrewDateText(t, today);
+    setParsed(r);
+    if (r.ok) {
+      setSel({ year: r.date.year, month: r.date.month, day: r.date.day });
+      if (r.iso !== (value || "")) onChange(r.iso);
+    }
+  }
 
   // follow the value when it changes from outside (the Gregorian field, a reset)
   useEffect(() => {
@@ -69,15 +84,30 @@ export function HebrewDateInput({
       }
     }
     setSel(next);
+    setText(""); setParsed(null);
     const iso = next.year && next.month && next.day ? hebrewToIso(next.year, next.month, next.day) : "";
     if ((iso || null) !== (value || null)) onChange(iso || null);
   }
 
+  const hint = parsed && !parsed.ok && parsed.reason !== "empty" ? HINTS[parsed.reason] : "";
+  const iso = value || "";
+  const shabbat = isShabbat(iso);
+  const days = iso ? daysUntil(iso, today) : null;
+
   return (
     <span className="hdi" onKeyDown={onKeyDown}>
+      <input
+        id={`${idPrefix}-text`}
+        className={`hdi-text${parsed?.ok ? " hdi-text--ok" : hint ? " hdi-text--bad" : ""}`}
+        placeholder='הקלדה: ט"ו בשבט'
+        aria-label="הקלדת תאריך עברי"
+        value={text}
+        autoFocus={autoFocus}
+        onChange={(e) => typed(e.target.value)}
+        autoComplete="off"
+      />
       <span className="hdi-heb" role="group" aria-label="תאריך עברי">
         <select id={`${idPrefix}-day`} className="hdi-select hdi-day" aria-label="יום בחודש העברי" value={sel.day}
-          autoFocus={autoFocus}
           onChange={(e) => update({ ...sel, day: e.target.value ? Number(e.target.value) : "" })}>
           <option value="">יום</option>
           {Array.from({ length: maxDay }, (_, i) => i + 1).map((d) => (
@@ -102,8 +132,27 @@ export function HebrewDateInput({
         className={`hdi-greg ${gregorianClassName}`.trim()}
         aria-label="תאריך לועזי"
         value={value ?? ""}
-        onChange={(e) => { const v = e.target.value || null; setSel(fromIso(v)); onChange(v); }}
+        onChange={(e) => { const v = e.target.value || null; setSel(fromIso(v)); setText(""); setParsed(null); onChange(v); }}
       />
+      {hint && <span className="hdi-hint" role="status">{hint}</span>}
+      {iso && !hint && (
+        <span className={`hdi-preview${shabbat ? " hdi-preview--warn" : ""}`} role="status">
+          {parsed?.ok && <Check size={13} />}
+          {weekdayLabel(iso)}, <b dir="ltr">{fmtIsoDate(iso)}</b>
+          {days !== null && days >= 0 && <> · {days === 0 ? "היום" : days === 1 ? "מחר" : `בעוד ${days} ימים`}</>}
+          {shabbat && <> · התאריך יוצא בשבת, כדאי לבדוק</>}
+        </span>
+      )}
     </span>
   );
 }
+
+const HINTS: Record<Extract<ParsedHebrew, { ok: false }>["reason"], string> = {
+  empty: "",
+  unknown: 'לא זוהה תאריך. למשל: ט"ו בשבט, או כ"ג אדר ב תשפ"ז',
+  noMonth: "חסר חודש. למשל: ט\"ו בשבט",
+  noDay: "חסר יום בחודש. למשל: ט\"ו בשבט",
+  badDay: "היום הזה לא קיים בחודש הזה",
+  whichAdar: "השנה מעוברת: לכתוב אדר א׳ או אדר ב׳",
+  past: "התאריך כבר עבר",
+};

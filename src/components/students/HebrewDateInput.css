@@ -21,3 +21,21 @@
   .hdi-select { flex: 1; min-width: 0; font-size: 15px; padding: 7px 6px; }
   .hdi-greg { flex: 1; min-width: 0; font-size: 15px; padding: 6px; }
 }
+
+/* free text first: the fastest way, "ט״ו בשבט" */
+.hdi-text {
+  flex-basis: 100%; max-width: 260px; padding: 6px 10px; border-radius: 8px;
+  border: 1.5px solid var(--border, #e7d4af); background: #fff; color: var(--brown-deep, #4c2415);
+  font-family: inherit; font-size: 14px; outline: none;
+}
+.hdi-text:focus { border-color: var(--border-strong, #c58a46); box-shadow: 0 0 0 3px rgba(200, 134, 63, 0.14); }
+.hdi-text--ok { border-color: #6aa37a; }
+.hdi-text--bad { border-color: #d9a24e; }
+.hdi-hint, .hdi-preview { flex-basis: 100%; font-size: 12.5px; font-weight: 600; }
+.hdi-hint { color: #9a3412; }
+.hdi-preview { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; color: #24467f; }
+.hdi-preview svg { color: #2f7a45; }
+.hdi-preview--warn { color: #9a3412; }
+@media (max-width: 640px) {
+  .hdi-text { max-width: none; font-size: 16px; padding: 8px 10px; }
+}
