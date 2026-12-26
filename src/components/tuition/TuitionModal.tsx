@@ -4,7 +4,9 @@ import { X, Plus, Loader2, ChevronDown, ChevronUp, Check, Pencil } from 'lucide-
 import { useStudentTuition } from '../../hooks/useStudentTuition';
 import { MonthRow, AddPaymentForm, fmtAmount } from './TuitionSection';
 import { updateStudent } from '../../api/studentsApi';
+import { updateAlumnus } from '../../api/alumniApi';
 import { useStudents } from '../../context/StudentsContext';
+import { useAlumni } from '../../context/AlumniContext';
 import type { TuitionCurrency, NewManualTransaction, TuitionMonthSummary } from '../../types/tuition';
 import type { Student } from '../../types/student';
 import { useDialog } from '../../hooks/useDialog';
@@ -12,13 +14,16 @@ import { useToast } from '../../context/ToastContext';
 
 interface TuitionModalProps {
   student: Student;
+  /** the person is in the alumni table: price, method and currency are saved there */
+  isAlumni?: boolean;
   onClose: () => void;
   onTransactionAdded?: () => void;
 }
 
-export function TuitionModal({ student, onClose, onTransactionAdded }: TuitionModalProps) {
-  const { balance, history, loading, error, addTransaction, editTransaction, cancelTx, updateCurrency } = useStudentTuition(student.id);
+export function TuitionModal({ student, isAlumni = false, onClose, onTransactionAdded }: TuitionModalProps) {
+  const { balance, history, loading, error, addTransaction, editTransaction, cancelTx, updateCurrency } = useStudentTuition(student.id, isAlumni);
   const { updateLocal } = useStudents();
+  const { updateLocal: updateLocalAlumnus } = useAlumni();
   const [showForm, setShowForm] = useState(false);
   const dialogRef = useDialog(onClose);
   const [showHistory, setShowHistory] = useState(false);
@@ -36,8 +41,9 @@ export function TuitionModal({ student, onClose, onTransactionAdded }: TuitionMo
     setStaticSaving(true);
     setStaticError('');
     try {
-      const saved = await updateStudent(student.id, { tuition: staticDraft.tuition, tuitionRank: staticDraft.tuitionRank });
-      updateLocal(saved);
+      const fields = { tuition: staticDraft.tuition, tuitionRank: staticDraft.tuitionRank };
+      if (isAlumni) updateLocalAlumnus(await updateAlumnus(student.id, fields));
+      else updateLocal(await updateStudent(student.id, fields));
       onTransactionAdded?.();
       setEditingStatic(false);
       toast.success('נתוני שכר הלימוד נשמרו');

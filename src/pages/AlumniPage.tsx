@@ -6,6 +6,9 @@ import { exportToExcel, todayStr } from "../utils/excelExport";
 import type { ExportColDef } from "../utils/excelExport";
 import { useAlumni } from "../context/AlumniContext";
 import { updateAlumnus } from "../api/alumniApi";
+import { getAllBalances } from "../api/tuitionApi";
+import type { TuitionBalance } from "../types/tuition";
+import { BALANCE_KIND_LABEL, balanceKind, balanceText, type BalanceKind } from "../utils/tuitionBalance";
 import type { Alumni } from "../types/student";
 import { toIsoDate, inDateRange } from "../utils/searchHelpers";
 import "./DatabasePage.css";
@@ -20,7 +23,8 @@ import { SkeletonTable } from "../components/common/Skeleton";
 // ─── Column definitions ───────────────────────────────────────────────────────
 
 type ColDef = {
-  key: keyof Alumni;
+  // "balance" is computed from the tuition transactions, not a field of the alumnus
+  key: keyof Alumni | "balance";
   label: string;
   width?: number;
   dir?: "ltr";
@@ -40,7 +44,8 @@ const ALUMNI_COLUMNS: ColDef[] = [
   { key: "city",               label: "עיר",                width: 90,  editable: true },
   { key: "tuition",            label: 'שכ"ל',               width: 80,  editable: true },
   { key: "tuitionRank",        label: "אמצעי",               width: 90,  editable: true },
-  { key: "paymentStatusNotes", label: 'מצב שכ"ל',           width: 110, editable: true },
+  { key: "balance",            label: 'מצב שכ"ל',           width: 110, editable: false },
+  { key: "paymentStatusNotes", label: "הערה",               width: 110, editable: true },
   { key: "paymentMethod",      label: "אמצעי תשלום",        width: 110, editable: true },
   { key: "tuitionStartDate",   label: "תחילת שכ״ל",         width: 110, editable: false },
   { key: "graduatedAt",        label: "תאריך יציאה",        width: 120, editable: false },
@@ -147,7 +152,7 @@ function EditableCell({
   onSaved,
 }: {
   alumni: Alumni;
-  col: ColDef;
+  col: ColDef & { key: keyof Alumni };
   onSaved: (updated: Alumni) => void;
 }) {
   const { updateLocal } = useAlumni();
@@ -236,6 +241,14 @@ function EditableCell({
   );
 }
 
+// ─── Tuition balance cell ─────────────────────────────────────────────────────
+
+function BalanceCell({ balance, state }: { balance: TuitionBalance | undefined; state: "ready" | "error" | "loading" }) {
+  if (state !== "ready") return <span title={state === "error" ? "היתרה לא נטענה" : undefined}>{state === "error" ? "לא נטען" : "..."}</span>;
+  const kind: BalanceKind = balanceKind(balance);
+  return <span className={`al-balance al-balance--${kind}`}>{balanceText(balance)}</span>;
+}
+
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function AlumniPage() {
@@ -252,7 +265,8 @@ export default function AlumniPage() {
   const [communityFilter, setCommunityFilter] = usePersistentState<Set<string>>("view:alumni:communityFilter", new Set());
   const [cityFilter, setCityFilter] = usePersistentState("view:alumni:cityFilter", "");
   const [boardingFilter, setBoardingFilter] = usePersistentState<Set<string>>("view:alumni:boardingFilter", new Set());
-  const [tuitionStatusFilter, setTuitionStatusFilter] = usePersistentState<Set<string>>("view:alumni:tuitionStatusFilter", new Set());
+  const [balanceFilter, setBalanceFilter] = usePersistentState<Set<string>>("view:alumni:balanceFilter", new Set());
+  const [noteFilter, setNoteFilter] = usePersistentState<Set<string>>("view:alumni:tuitionStatusFilter", new Set());
   const [paymentMethodFilter, setPaymentMethodFilter] = usePersistentState<Set<string>>("view:alumni:paymentMethodFilter", new Set());
   const [showExportModal, setShowExportModal] = useState(false);
   const exportDialogRef = useDialog(() => setShowExportModal(false), showExportModal);
@@ -260,6 +274,17 @@ export default function AlumniPage() {
   const [selectedExportFields, setSelectedExportFields] = useState<Set<string>>(
     new Set(ALUMNI_COLUMNS.map((c) => c.key))
   );
+
+  // current tuition balance per alumnus; null until loaded (never shown as 0)
+  const [balances, setBalances] = useState<Map<string, TuitionBalance> | null>(null);
+  const [balancesError, setBalancesError] = useState(false);
+  useEffect(() => {
+    let active = true;
+    getAllBalances()
+      .then((list) => { if (active) setBalances(new Map(list.map((b) => [b.studentId, b]))); })
+      .catch(() => { if (active) setBalancesError(true); });
+    return () => { active = false; };
+  }, []);
 
   // local copy so inline edits reflect immediately
   const [localAlumni, setLocalAlumni] = useState<Alumni[]>([]);
@@ -273,7 +298,7 @@ export default function AlumniPage() {
   // typing stays responsive: the heavy filtering follows the input a moment later
   const deferredQuery = useDeferredValue(query);
   // gentle fade of the rows when a filter or the sort changes (not on every keystroke)
-  const rowsRef = useFadeOnChange<HTMLTableSectionElement>(JSON.stringify([sortBy, graduatedFrom, graduatedTo, lastNameFilter, firstNameFilter, [...classFilter], [...communityFilter], cityFilter, [...boardingFilter], [...tuitionStatusFilter], [...paymentMethodFilter]]));
+  const rowsRef = useFadeOnChange<HTMLTableSectionElement>(JSON.stringify([sortBy, graduatedFrom, graduatedTo, lastNameFilter, firstNameFilter, [...classFilter], [...communityFilter], cityFilter, [...boardingFilter], [...balanceFilter], [...noteFilter], [...paymentMethodFilter]]));
   const displayed = useMemo(() => {
     const query = deferredQuery;
     let list = localAlumni;
@@ -283,7 +308,8 @@ export default function AlumniPage() {
     if (communityFilter.size)     list = list.filter((a) => communityFilter.has(a.community || ""));
     if (cityFilter)               list = list.filter((a) => (a.city || "").includes(cityFilter));
     if (boardingFilter.size)      list = list.filter((a) => boardingFilter.has(a.boarding || ""));
-    if (tuitionStatusFilter.size) list = list.filter((a) => tuitionStatusFilter.has(a.paymentStatusNotes || ""));
+    if (balanceFilter.size && balances) list = list.filter((a) => balanceFilter.has(BALANCE_KIND_LABEL[balanceKind(balances.get(a.id))]));
+    if (noteFilter.size)          list = list.filter((a) => noteFilter.has(a.paymentStatusNotes || ""));
     if (paymentMethodFilter.size) list = list.filter((a) => paymentMethodFilter.has(a.paymentMethod || ""));
     if (graduatedFrom || graduatedTo) list = list.filter((a) => inDateRange(toIsoDate(a.graduatedAt), graduatedFrom, graduatedTo));
     if (query.trim().length >= 1) {
@@ -310,7 +336,7 @@ export default function AlumniPage() {
       return cc !== 0 ? cc : cmp(a.lastName || "", b.lastName || "");
     });
     return list;
-  }, [localAlumni, deferredQuery, lastNameFilter, firstNameFilter, classFilter, communityFilter, cityFilter, boardingFilter, tuitionStatusFilter, paymentMethodFilter, graduatedFrom, graduatedTo, sortBy]);
+  }, [localAlumni, deferredQuery, lastNameFilter, firstNameFilter, classFilter, communityFilter, cityFilter, boardingFilter, balanceFilter, balances, noteFilter, paymentMethodFilter, graduatedFrom, graduatedTo, sortBy]);
 
   // ── stats ──
   const stats = useMemo(() => {
@@ -326,7 +352,7 @@ export default function AlumniPage() {
   const communityOptions    = useMemo(() => [...new Set(localAlumni.map((a) => a.community).filter(Boolean))].sort((a, b) => a.localeCompare(b, "he")), [localAlumni]);
   const cityOptions         = useMemo(() => [...new Set(localAlumni.map((a) => a.city     ).filter(Boolean))].sort((a, b) => a.localeCompare(b, "he")), [localAlumni]);
   const boardingOptions     = useMemo(() => [...new Set(localAlumni.map((a) => a.boarding ).filter(Boolean))].sort((a, b) => a.localeCompare(b, "he")), [localAlumni]);
-  const tuitionStatusOptions = useMemo(() => [...new Set(localAlumni.map((a) => a.paymentStatusNotes).filter(Boolean))].sort((a, b) => a.localeCompare(b, "he")), [localAlumni]);
+  const noteOptions = useMemo(() => [...new Set(localAlumni.map((a) => a.paymentStatusNotes).filter(Boolean))].sort((a, b) => a.localeCompare(b, "he")), [localAlumni]);
   const paymentMethodOptions = useMemo(() => [...new Set(localAlumni.map((a) => a.paymentMethod    ).filter(Boolean))].sort((a, b) => a.localeCompare(b, "he")), [localAlumni]);
 
   function toggleSet(set: Set<string>, setFn: (s: Set<string>) => void, val: string) {
@@ -337,13 +363,13 @@ export default function AlumniPage() {
     [lastNameFilter, firstNameFilter, cityFilter].filter(Boolean).length +
     (graduatedFrom || graduatedTo ? 1 : 0) +
     classFilter.size + communityFilter.size + boardingFilter.size +
-    tuitionStatusFilter.size + paymentMethodFilter.size;
+    balanceFilter.size + noteFilter.size + paymentMethodFilter.size;
 
   function resetFilters() {
     setQuery(""); setLastNameFilter(""); setFirstNameFilter("");
     setClassFilter(new Set()); setCommunityFilter(new Set());
     setCityFilter(""); setBoardingFilter(new Set());
-    setTuitionStatusFilter(new Set()); setPaymentMethodFilter(new Set());
+    setBalanceFilter(new Set()); setNoteFilter(new Set()); setPaymentMethodFilter(new Set());
     setGraduatedFrom(""); setGraduatedTo("");
   }
 
@@ -357,7 +383,7 @@ export default function AlumniPage() {
       }));
     setShowExportModal(false);
     exportToExcel(
-      displayed as unknown as Record<string, unknown>[],
+      displayed.map((a) => ({ ...a, balance: balances ? balanceText(balances.get(a.id)) : "" })) as unknown as Record<string, unknown>[],
       exportCols,
       'בוגרים',
       `רשימת_בוגרים_${todayStr()}.xlsx`,
@@ -528,8 +554,11 @@ export default function AlumniPage() {
                           <FilterDropdown label="פנימייה" options={boardingOptions} selected={boardingFilter}
                             onChange={(v) => toggleSet(boardingFilter, setBoardingFilter, v)} onClear={() => setBoardingFilter(new Set())} />
                         ) : col.key === "paymentStatusNotes" ? (
-                          <FilterDropdown label='מצב שכ"ל' options={tuitionStatusOptions} selected={tuitionStatusFilter}
-                            onChange={(v) => toggleSet(tuitionStatusFilter, setTuitionStatusFilter, v)} onClear={() => setTuitionStatusFilter(new Set())} />
+                          <FilterDropdown label="הערה" options={noteOptions} selected={noteFilter}
+                            onChange={(v) => toggleSet(noteFilter, setNoteFilter, v)} onClear={() => setNoteFilter(new Set())} />
+                        ) : col.key === "balance" ? (
+                          <FilterDropdown label='מצב שכ"ל' options={Object.values(BALANCE_KIND_LABEL)} selected={balanceFilter}
+                            onChange={(v) => toggleSet(balanceFilter, setBalanceFilter, v)} onClear={() => setBalanceFilter(new Set())} />
                         ) : col.key === "paymentMethod" ? (
                           <FilterDropdown label="אמצעי תשלום" options={paymentMethodOptions} selected={paymentMethodFilter}
                             onChange={(v) => toggleSet(paymentMethodFilter, setPaymentMethodFilter, v)} onClear={() => setPaymentMethodFilter(new Set())} />
@@ -552,11 +581,15 @@ export default function AlumniPage() {
                         <td className="db-td-num">{idx + 1}</td>
                         {ALUMNI_COLUMNS.map((col) => (
                           <td key={col.key} className="db-td">
-                            <EditableCell
-                              alumni={alumni}
-                              col={col}
-                              onSaved={handleSaved}
-                            />
+                            {col.key === "balance" ? (
+                              <BalanceCell balance={balances?.get(alumni.id)} state={balances ? "ready" : balancesError ? "error" : "loading"} />
+                            ) : (
+                              <EditableCell
+                                alumni={alumni}
+                                col={{ ...col, key: col.key }}
+                                onSaved={handleSaved}
+                              />
+                            )}
                           </td>
                         ))}
                         <td className="db-td-link">
