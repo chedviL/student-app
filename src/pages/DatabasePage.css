@@ -771,3 +771,5 @@
 .db-engaged-btn:focus-visible { outline: 2px solid #24467f; outline-offset: 2px; }
 .db-th-wedding { min-width: 130px; }
 .db-td-wedding { white-space: nowrap; }
+
+.db-add-hint { margin: 0; font-size: 13px; color: #8b6544; }

@@ -50,6 +50,8 @@ const COLUMNS: ColDef[] = [
   { key: "street",        label: "רחוב",         width: 120, editable: true },
   { key: "tuition",       label: 'שכ"ל',         width: 80,  editable: true },
   { key: "tuitionRank",   label: "אמצעי",        width: 90,  editable: true },
+  // read-only here on purpose: it decides from when a student is billed; changed in the edit page
+  { key: "tuitionStartDate", label: "תחילת גבייה", width: 100, dir: "ltr" },
   // paymentMethod is shown merged inside the הערה cell (not a standalone column)
   { key: "paymentStatusNotes", label: "הערה",    width: 160, editable: true },
   { key: "boarding",      label: "פנימייה",      width: 80,  editable: true },
@@ -190,7 +192,7 @@ function RowCell({
   if (!col.editable) {
     return (
       <span dir={col.dir} style={col.dir === "ltr" ? { unicodeBidi: "isolate" } : undefined}>
-        {col.key === "gregorianDate" ? fmtDate(original) : (original || "—")}
+        {col.key === "gregorianDate" || col.key === "tuitionStartDate" ? (fmtDate(original) || "—") : (original || "—")}
       </span>
     );
   }
@@ -474,7 +476,7 @@ export default function DatabasePage() {
       .map((c) => ({
         key: c.key,
         label: c.label,
-        type: c.key === 'gregorianDate' ? 'date'
+        type: c.key === 'gregorianDate' || c.key === 'tuitionStartDate' ? 'date'
             : c.key === 'tuition' ? 'number'
             : undefined,
       }));
@@ -662,6 +664,23 @@ export default function DatabasePage() {
                 ))}
 
                 <div className="db-add-section-title">שכר לימוד</div>
+                <p className="db-add-hint">בלי מחיר, מטבע ותאריך תחילת גבייה התלמיד לא יחויב בחיוב החודשי.</p>
+                <div className="db-add-field">
+                  <label className="edit-label" htmlFor="new-start-date">תאריך תחילת גבייה</label>
+                  <input className="edit-input" id="new-start-date" type="date"
+                    value={newStudent.tuitionStartDate ?? ""}
+                    onChange={(e) => setNewStudent((p) => ({ ...p, tuitionStartDate: e.target.value || undefined }))} />
+                </div>
+                <div className="db-add-field">
+                  <label className="edit-label" htmlFor="new-currency">מטבע</label>
+                  <select className="edit-input" id="new-currency"
+                    value={newStudent.tuitionCurrency ?? ""}
+                    onChange={(e) => setNewStudent((p) => ({ ...p, tuitionCurrency: e.target.value || undefined }))}>
+                    <option value="">בחירת מטבע</option>
+                    <option value="ILS">₪ שקל</option>
+                    <option value="USD">$ דולר</option>
+                  </select>
+                </div>
                 {[
                   { key: "tuition",            label: "שכר לימוד" },
                   { key: "tuitionRank",         label: "אמצעי" },
