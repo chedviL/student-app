@@ -23,8 +23,8 @@ describe('billingGaps', () => {
   it('complete setup has no gaps', () => expect(billingGaps(mk('a'))).toEqual([]));
   it.each(['', '0', ' ', 'שלילי', '1,000', '-5'])('price %j counts as missing', (tuition) =>
     expect(billingGaps(mk('a', { tuition }))).toEqual(['price']));
-  it.each(['', '0', ' '])('method %j counts as missing', (tuitionRank) =>
-    expect(billingGaps(mk('a', { tuitionRank }))).toEqual(['method']));
+  it.each(['', '0', ' '])('method %j is not a gap (charged like cash)', (tuitionRank) =>
+    expect(billingGaps(mk('a', { tuitionRank }))).toEqual([]));
   it('missing date and currency', () =>
     expect(billingGaps(mk('a', { tuitionStartDate: null, tuitionCurrency: null }))).toEqual(['currency', 'startDate']));
 });
@@ -38,13 +38,13 @@ describe('BillingSetupAlert', () => {
   });
 
   it('opens once per session, says what is missing, and the badge reopens it', () => {
-    students = [mk('a'), mk('b', { tuition: '' }), mk('c', { tuitionRank: '0' })];
+    students = [mk('a'), mk('b', { tuition: '' }), mk('c', { tuitionStartDate: null }), mk('d', { tuitionRank: '' })];
     const { unmount } = render(ui());
     const d = screen.getByRole('dialog');
     expect(within(d).getAllByRole('listitem')).toHaveLength(2);
-    expect(within(d).getByText('לא יחויבו בחיוב החודשי (1)')).toBeInTheDocument();
+    expect(within(d).getByText('לא יחויבו בחיוב החודשי (2)')).toBeInTheDocument();
     expect(within(d).getByText('חסר: מחיר')).toBeInTheDocument();
-    expect(within(d).getByText('חסר: אמצעי תשלום')).toBeInTheDocument();
+    expect(within(d).getByText('חסר: תאריך תחילת גבייה')).toBeInTheDocument();
     fireEvent.click(within(d).getByText('סגירה'));
     expect(screen.queryByRole('dialog')).toBeNull();
     unmount();
