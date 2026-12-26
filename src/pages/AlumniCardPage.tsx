@@ -376,7 +376,7 @@ export default function AlumniCardPage() {
       </div>
 
       {showTuition && (
-        <TuitionModal student={alumnus} onClose={() => setShowTuition(false)} onTransactionAdded={refreshBalance} />
+        <TuitionModal student={alumnus} isAlumni onClose={() => setShowTuition(false)} onTransactionAdded={refreshBalance} />
       )}
     </motion.div>
   );
