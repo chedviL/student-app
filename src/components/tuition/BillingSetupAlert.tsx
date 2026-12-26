@@ -6,7 +6,7 @@ import type { Student } from "../../types/student";
 import { useStudents } from "../../context/StudentsContext";
 import { useAuth } from "../../context/AuthContext";
 import { useDialog } from "../../hooks/useDialog";
-import { BILLING_GAP_LABEL, billingGaps, isSkippedByBilling, type BillingGap } from "../../utils/billingSetup";
+import { BILLING_GAP_LABEL, billingGaps, type BillingGap } from "../../utils/billingSetup";
 import "./BillingSetupAlert.css";
 
 const SEEN_KEY = "billingSetupAlertSeen:";
@@ -60,39 +60,27 @@ function AlertForUser({ userId }: { userId: string }) {
 
 function AlertDialog({ rows, onClose }: { rows: Row[]; onClose: () => void }) {
   const ref = useDialog<HTMLDivElement>(onClose);
-  const skipped = rows.filter((r) => isSkippedByBilling(r.gaps));
-  const noMethod = rows.filter((r) => !isSkippedByBilling(r.gaps));
 
   return (
     <div className="billing-alert-backdrop" onClick={onClose}>
       <div ref={ref} className="billing-alert-card" aria-label="תלמידים שחסרים להם פרטי גבייה" onClick={(e) => e.stopPropagation()}>
         <h3 className="billing-alert-title"><AlertTriangle size={20} /> תלמידים שחסרים להם פרטי גבייה</h3>
-        <Group title="לא יחויבו בחיוב החודשי" rows={skipped} onClose={onClose} />
-        <Group title="יחויבו, אבל לא יירשם להם תשלום אוטומטי" rows={noMethod} onClose={onClose} />
+        <h4 className="billing-alert-group">לא יחויבו בחיוב החודשי ({rows.length})</h4>
+        <ul className="billing-alert-list">
+          {rows.map(({ student: s, gaps }) => (
+            <li key={s.id}>
+              <Link to={`/student/${s.passportOrId || s.id}`} onClick={onClose}>{s.lastName} {s.firstName}</Link>
+              <span>חסר: {gaps.map((g) => BILLING_GAP_LABEL[g]).join(", ")}</span>
+            </li>
+          ))}
+        </ul>
         <p className="billing-alert-hint">
-          מחיר ואמצעי תשלום אפשר למלא ב<Link to="/payments" onClick={onClose}>עמוד התשלומים</Link>.
+          מחיר אפשר למלא ב<Link to="/payments" onClick={onClose}>עמוד התשלומים</Link>.
           תאריך תחילת גבייה ב<Link to="/edit" onClick={onClose}>עמוד העריכה</Link>.
           מטבע בכרטיס התלמיד, בחלון שכר הלימוד.
         </p>
         <button type="button" className="billing-alert-close" onClick={onClose}>סגירה</button>
       </div>
     </div>
-  );
-}
-
-function Group({ title, rows, onClose }: { title: string; rows: Row[]; onClose: () => void }) {
-  if (rows.length === 0) return null;
-  return (
-    <section>
-      <h4 className="billing-alert-group">{title} ({rows.length})</h4>
-      <ul className="billing-alert-list">
-        {rows.map(({ student: s, gaps }) => (
-          <li key={s.id}>
-            <Link to={`/student/${s.passportOrId || s.id}`} onClick={onClose}>{s.lastName} {s.firstName}</Link>
-            <span>חסר: {gaps.map((g) => BILLING_GAP_LABEL[g]).join(", ")}</span>
-          </li>
-        ))}
-      </ul>
-    </section>
   );
 }
