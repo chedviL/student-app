@@ -5,6 +5,7 @@ import logo from "../../assets/logo.webp";
 import { useAuth } from "../../context/AuthContext";
 import { useDialog } from "../../hooks/useDialog";
 import { getMyProfile } from "../../api/tuitionApi";
+import BillingSetupAlert from "../tuition/BillingSetupAlert";
 import "./Navbar.css";
 
 const NAV_ITEMS = [
@@ -68,6 +69,7 @@ export default function Navbar() {
         </ul>
 
         <div className="navbar-user">
+          <BillingSetupAlert />
           {displayName && (
             <span className="navbar-username" title={displayName}>
               {displayName}
