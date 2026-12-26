@@ -21,10 +21,12 @@ beforeEach(() => { sessionStorage.clear(); loading = false; user = { id: 'u1' };
 
 describe('billingGaps', () => {
   it('complete setup has no gaps', () => expect(billingGaps(mk('a'))).toEqual([]));
-  it.each(['', '0', ' ', 'שלילי', '1,000', '-5'])('price %j counts as missing', (tuition) =>
+  it.each(['', ' ', 'שלילי', '1,000', '-5'])('price %j counts as missing', (tuition) =>
     expect(billingGaps(mk('a', { tuition }))).toEqual(['price']));
   it.each(['', '0', ' '])('method %j is not a gap (charged like cash)', (tuitionRank) =>
     expect(billingGaps(mk('a', { tuitionRank }))).toEqual([]));
+  it('price 0 is deliberate, never a gap', () =>
+    expect(billingGaps(mk('a', { tuition: '0', tuitionStartDate: null, tuitionCurrency: null }))).toEqual([]));
   it('missing date and currency', () =>
     expect(billingGaps(mk('a', { tuitionStartDate: null, tuitionCurrency: null }))).toEqual(['currency', 'startDate']));
 });
