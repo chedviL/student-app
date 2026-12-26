@@ -169,4 +169,5 @@
 .al-balance { font-weight: 700; color: #7b8566; }
 .al-balance--debt { color: #c62828; }
 .al-balance--credit { color: #2e7d32; }
+.al-balance--empty { font-weight: 400; }
 .al-balance--none { font-weight: 400; color: #9a5b12; }

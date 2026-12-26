@@ -41,7 +41,11 @@ describe('balanceText', () => {
   it.each([
     [bal('x', 'USD', -700), 'חוב 700 $'], [bal('x', 'ILS', 1250.5), 'זיכוי 1,250.5 ₪'],
     [bal('x', 'ILS', 0), '0 ₪'], [bal('x', null, 0), 'לא הוגדר'], [undefined, 'לא הוגדר'],
-  ])('%#', (b, text) => expect(balanceText(b)).toBe(text));
+  ])('%#', (b, text) => expect(balanceText(b, '700')).toBe(text));
+  it.each(['', ' (חוב) להמשיך לגבות'])('0 without a price is no data: %j', (price) => {
+    expect(balanceText(bal('x', 'ILS', 0), price)).toBe('—');
+    expect(balanceText(bal('x', 'ILS', -300), price)).toBe('חוב 300 ₪');
+  });
 });
 
 describe('AlumniPage tuition column', () => {

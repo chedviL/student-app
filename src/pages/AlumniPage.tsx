@@ -243,10 +243,10 @@ function EditableCell({
 
 // ─── Tuition balance cell ─────────────────────────────────────────────────────
 
-function BalanceCell({ balance, state }: { balance: TuitionBalance | undefined; state: "ready" | "error" | "loading" }) {
+function BalanceCell({ balance, price, state }: { balance: TuitionBalance | undefined; price: string; state: "ready" | "error" | "loading" }) {
   if (state !== "ready") return <span title={state === "error" ? "היתרה לא נטענה" : undefined}>{state === "error" ? "לא נטען" : "..."}</span>;
-  const kind: BalanceKind = balanceKind(balance);
-  return <span className={`al-balance al-balance--${kind}`}>{balanceText(balance)}</span>;
+  const kind: BalanceKind = balanceKind(balance, price);
+  return <span className={`al-balance al-balance--${kind}`}>{balanceText(balance, price)}</span>;
 }
 
 // ─── Main page ────────────────────────────────────────────────────────────────
@@ -308,7 +308,7 @@ export default function AlumniPage() {
     if (communityFilter.size)     list = list.filter((a) => communityFilter.has(a.community || ""));
     if (cityFilter)               list = list.filter((a) => (a.city || "").includes(cityFilter));
     if (boardingFilter.size)      list = list.filter((a) => boardingFilter.has(a.boarding || ""));
-    if (balanceFilter.size && balances) list = list.filter((a) => balanceFilter.has(BALANCE_KIND_LABEL[balanceKind(balances.get(a.id))]));
+    if (balanceFilter.size && balances) list = list.filter((a) => balanceFilter.has(BALANCE_KIND_LABEL[balanceKind(balances.get(a.id), a.tuition)]));
     if (noteFilter.size)          list = list.filter((a) => noteFilter.has(a.paymentStatusNotes || ""));
     if (paymentMethodFilter.size) list = list.filter((a) => paymentMethodFilter.has(a.paymentMethod || ""));
     if (graduatedFrom || graduatedTo) list = list.filter((a) => inDateRange(toIsoDate(a.graduatedAt), graduatedFrom, graduatedTo));
@@ -383,7 +383,7 @@ export default function AlumniPage() {
       }));
     setShowExportModal(false);
     exportToExcel(
-      displayed.map((a) => ({ ...a, balance: balances ? balanceText(balances.get(a.id)) : "" })) as unknown as Record<string, unknown>[],
+      displayed.map((a) => ({ ...a, balance: balances ? balanceText(balances.get(a.id), a.tuition) : "" })) as unknown as Record<string, unknown>[],
       exportCols,
       'בוגרים',
       `רשימת_בוגרים_${todayStr()}.xlsx`,
@@ -582,7 +582,7 @@ export default function AlumniPage() {
                         {ALUMNI_COLUMNS.map((col) => (
                           <td key={col.key} className="db-td">
                             {col.key === "balance" ? (
-                              <BalanceCell balance={balances?.get(alumni.id)} state={balances ? "ready" : balancesError ? "error" : "loading"} />
+                              <BalanceCell balance={balances?.get(alumni.id)} price={alumni.tuition} state={balances ? "ready" : balancesError ? "error" : "loading"} />
                             ) : (
                               <EditableCell
                                 alumni={alumni}
