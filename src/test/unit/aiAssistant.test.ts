@@ -1,115 +1,115 @@
 import { describe, it, expect } from 'vitest';
-import { ageInMonths, runTool, tools, type Db } from '../../../supabase/functions/ai-assistant/tools.ts';
+import { ageInMonths, note, runTool, tools, type Db } from '../../../supabase/functions/ai-assistant/tools.ts';
 import { systemPrompt } from '../../../supabase/functions/ai-assistant/prompt.ts';
 
 type Row = Record<string, unknown>;
-const student = (id: string, last: string, first: string, more: Row = {}): Row => ({ id, last_name: last, first_name: first, class_name: 'א', city: 'אלעד', ...more });
+const student = (id: string, last: string, first: string, more: Row = {}): Row => ({ id, last_name: last, first_name: first, class_name: 'א', city: 'אלעד', tuition_currency: 'ILS', ...more });
+const tx = (student_id: string, date: string, amount: number, more: Row = {}): Row => ({
+  id: `${student_id}${date}${amount}`, student_id, transaction_date: date, billing_month: `${date.slice(0, 7)}-01`, amount, currency: 'ILS',
+  transaction_type: amount < 0 ? 'monthly_charge' : 'manual_payment', source: amount < 0 ? 'automatic' : 'manual', cancelled_at: null, ...more,
+});
 const TABLES: Record<string, Row[]> = {
   students: [
-    student('1', 'כהן', 'משה', { passport_or_id: '12-345 678', father_phone: '050-0000000', tuition: '1400', tuition_rank: 'אשראי' }),
-    student('2', 'כהן', 'משה דוד', { class_name: 'ב', is_engaged: true, wedding_date: '2027-01-23' }),
-    student('3', 'באב"ד', 'יוסף', { city: 'London' }),
-    student('4', 'לוי', 'דן'),
+    student('1', 'כהן', 'משה', { passport_or_id: '12-345 678', father_phone: '050-0000000', tuition: '1,400', gregorian_date: '20/08/2006', payment_status_notes: 'כרטיס 4580 0000 0000 0000 בתוקף' }),
+    student('2', 'כהן', 'משה דוד', { class_name: 'קיבוץ ב', is_engaged: true, wedding_date: '2027-01-23', gregorian_date: '10/08/2006' }),
+    student('3', 'באב"ד', 'יוסף', { city: 'ארה"ב', tuition_currency: 'USD', age: '15.2' }),
+    student('4', 'לוי', 'דן', { class_name: 'קיבוץ' }),
   ],
-  alumni: [student('alumnus', 'ותיק', 'אשר', { graduated_at: '2026-09-10T00:00:00Z', alumni_phone: '052-0000000' })],
-  tuition_balances: [
-    { student_id: '1', currency: 'ILS', current_balance: -1400 },
-    { student_id: '2', currency: 'ILS', current_balance: -5000 },
-    { student_id: '3', currency: 'USD', current_balance: -700 },
-    { student_id: '4', currency: 'ILS', current_balance: 200 },
-    { student_id: 'alumnus', currency: 'ILS', current_balance: -9000 },
-  ],
+  alumni: [student('9', 'ותיק', 'אשר', { graduated_at: '2026-09-10T00:00:00Z', alumni_phone: '052-0000000' })],
+  tuition_balances: [['1', -1400], ['2', -5000], ['3', -700], ['4', 200], ['9', -9000]].map(([student_id, current_balance]) => ({ student_id, current_balance })),
   tuition_transactions: [
-    { student_id: '1', transaction_date: '2026-12-20', billing_month: '2026-12-01', amount: -1400, currency: 'ILS', transaction_type: 'monthly_charge', cancelled_at: null },
-    { student_id: '1', transaction_date: '2026-12-21', billing_month: '2026-12-01', amount: 9, currency: 'ILS', transaction_type: 'manual_payment', cancelled_at: '2026-12-22' },
-    { student_id: '2', transaction_date: '2026-12-20', billing_month: '2026-12-01', amount: -1, currency: 'ILS', transaction_type: 'monthly_charge', cancelled_at: null },
+    tx('1', '2026-12-20', -1400), tx('1', '2026-11-20', -1400), tx('1', '2026-11-25', 1400, { created_by: 'u' }),
+    tx('1', '2026-12-21', 9, { cancelled_at: '2026-12-22T00:00:00Z', cancellation_reason: 'טעות' }), tx('3', '2026-12-20', -700, { currency: 'USD' }),
   ],
+  student_tuition_audit: [{ id: 1, student_id: '1', operation: 'UPDATE', field: 'tuition', old_value: '1000', new_value: '1400', changed_at: '2026-12-01T00:00:00Z', changed_by: 'u' }],
+  profiles: [{ id: 'u', display_name: 'שרה' }],
 };
 
-const read: string[] = [];
 function fakeDb(tables = TABLES, fail = false): Db {
-  const query = (rows: Row[]) => ({
-    eq: (c: string, v: unknown) => query(rows.filter((r) => r[c] === v)),
-    is: (c: string, v: null) => query(rows.filter((r) => r[c] === v)),
-    order: () => query(rows),
-    range: (a: number, b: number) => query(rows.slice(a, b + 1)),
+  const q = (rows: Row[]) => ({
+    order: () => q(rows),
+    range: (a: number, b: number) => q(rows.slice(a, b + 1)),
     then: (ok: (v: unknown) => unknown) => Promise.resolve(fail ? { data: null, error: { message: 'down' } } : { data: rows, error: null }).then(ok),
   });
-  return { from: (t: string) => ({ select: (c: string) => { read.push(c); return query(tables[t]); } }) } as unknown as Db;
+  return { from: (t: string) => ({ select: (columns: string) => { if (t === 'profiles') expect(columns).toBe('id, display_name'); return q(tables[t]); } }) } as unknown as Db;
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const run = (name: string, args: Row = {}, db = fakeDb()) => runTool(db, name, args) as Promise<any>;
-const NO_FILTER = { group: 'active', classes: [], communities: [], cities: [], payment_methods: [], only_in_debt: false, only_engaged: false, sort_by: 'name' };
-const ids = (r: { students: Row[] }) => r.students.map((s) => s.student_id);
+const ask = (source: string, more: Row = {}, db = fakeDb()) => run('query', { source, filters: [], ...more }, db);
+const f = (field: string, op: string, value = '') => ({ field, op, value });
+const ids = (rows: Row[]) => rows.map((r) => r.student_id);
 
 describe('AI assistant tools', () => {
-  it('finds by name in any order, without quote marks, and by the start of a word', async () => {
-    expect(ids(await run('search_students', { name: 'דוד משה כהן' }))).toEqual(['2']);
-    expect(ids(await run('search_students', { name: 'יוסף באבד' }))).toEqual(['3']);
-    expect(ids(await run('search_students', { name: 'כהן מש' }))).toEqual(['1', '2']);
-    expect((await run('search_students', { name: ' ' })).count).toBe(0);
+  it('finds a person: any word order, no quote marks, part of a name, ID in any form, alumni', async () => {
+    expect(ids((await run('find_person', { name: 'דוד משה כהן' })).people)).toEqual(['2']);
+    expect(ids((await run('find_person', { name: 'יוסף באבד' })).people)).toEqual(['3']);
+    expect(ids((await run('find_person', { name: 'כהן מש' })).people)).toEqual(['1', '2']);
+    expect(ids((await run('find_person', { name: '12345678' })).people)).toEqual(['1']);
+    expect((await run('find_person', { name: 'אשר ותיק' })).people[0].status).toBe('בוגר');
+    const near = await run('find_person', { name: 'לוי שמעון' });
+    expect([near.count, ids(near.similar)]).toEqual([0, ['4']]);
   });
-  it('finds by ID number however it is written, and gives phones and IDs', async () => {
-    const found = await run('search_students', { name: '12345678' });
-    expect(found.students).toMatchObject([{ student_id: '1', id_number: '12-345 678', status: 'תלמיד פעיל' }]);
-    expect(await run('get_student', { student_id: '1' })).toMatchObject({ father_phone: '050-0000000', mother_phone: null });
+  it('one person: everything recorded, with totals, and no cancelled payments', async () => {
+    const p = await run('get_person', { student_id: '1' });
+    expect(p).toMatchObject({ father_phone: '050-0000000', mother_phone: null, monthly_price: 1400, debt: 1400, total_charged: 2800, total_paid: 1400, last_payment_date: '2026-11-25', cancelled_payments: 1 });
+    expect(p.payments).toHaveLength(3);
+    await expect(run('get_person', { student_id: 'x' })).rejects.toThrow('find_person');
   });
-  it('alumni are found and listed separately from students', async () => {
-    expect((await run('search_students', { name: 'אשר ותיק' })).students).toMatchObject([{ status: 'בוגר' }]);
-    expect(await run('get_student', { student_id: 'alumnus' })).toMatchObject({ status: 'בוגר', left_on: '2026-09-10', own_phone: '052-0000000', debt: 9000 });
-    expect(ids(await run('list_students', { ...NO_FILTER, group: 'alumni', only_in_debt: true }))).toEqual(['alumnus']);
+  it('a card number in a note never leaves the server; ordinary numbers stay', async () => {
+    expect((await run('get_person', { student_id: '1' })).payment_notes).toBe('כרטיס [מספר ארוך הוסתר] בתוקף');
+    expect(note('4580-0000-0000-0000')).not.toMatch(/\d/);
+    expect(note('שולם 1,400 ב-26.08.26, טל 050-0000000')).toBe('שולם 1,400 ב-26.08.26, טל 050-0000000');
   });
-  it('totals keep alumni apart, and never mix currencies', async () => {
-    expect(await run('get_summary')).toEqual({
-      active_students: 4, engaged: 1,
-      in_debt_shekels: { students: 2, total: 6400 }, in_debt_dollars: { students: 1, total: 700 },
-      alumni: 1, alumni_in_debt_shekels: { alumni: 1, total: 9000 }, alumni_in_debt_dollars: { alumni: 0, total: 0 },
-    });
+  it('filters by text, number, date, yes/no and missing values', async () => {
+    const list = async (...filters: Row[]) => ids((await ask('students', { filters })).rows ?? []);
+    expect(await list(f('city', 'equals', 'ארהב'))).toEqual(['3']);
+    expect(await list(f('class', 'contains', 'קיבוץ'))).toEqual(['2', '4']);
+    expect(await list(f('class', 'equals', 'קיבוץ'))).toEqual(['4']);
+    expect(await list(f('debt', 'at_least', '1,400'))).toEqual(['1', '2']);
+    expect(await list(f('is_engaged', 'equals', 'true'))).toEqual(['2']);
+    expect(await list(f('wedding_date', 'less', '2027-02-01'))).toEqual(['2']);
+    expect(await list(f('father_phone', 'is_empty'))).toEqual(['3', '2', '4']);
+    expect(await list(f('city', 'one_of', 'ארה"ב | לונדון'))).toEqual(['3']);
   });
-  it('filters, sorts debts from the highest, and returns the count', async () => {
-    const debts = await run('list_students', { ...NO_FILTER, only_in_debt: true });
-    expect(debts.count).toBe(3);
-    expect(ids(debts)).toEqual(['2', '1', '3']);
-    expect(ids(await run('list_students', { ...NO_FILTER, classes: ['א'], cities: ['אלעד'] }))).toEqual(['1', '4']);
-    expect((await run('list_students', { ...NO_FILTER, only_engaged: true })).students[0].wedding_date).toBe('2027-01-23');
+  it('sorting: oldest by exact birth date, unknown last; money separately per currency', async () => {
+    expect(ids((await ask('students', { sort_by: 'age_in_months', descending: true })).rows)).toEqual(['2', '1', '3', '4']);
+    expect(ids((await ask('students', { sort_by: 'age_in_months' })).rows)).toEqual(['3', '1', '2', '4']);
+    const debts = (await ask('students', { sort_by: 'debt', descending: true, limit: 1 })).rows_by_currency;
+    expect([ids(debts.ILS), ids(debts.USD)]).toEqual([['2'], ['3']]);
   });
-  it('sorts by age: exact birth date first, stored age when there is none, unknown last', async () => {
+  it('counts and sums, never mixing currencies or students with alumni', async () => {
+    expect((await ask('students', { sum_field: 'debt' })).sum).toEqual({ ILS: 6400, USD: 700 });
+    expect((await ask('alumni', { sum_field: 'debt' })).sum).toEqual({ ILS: 9000 });
+    expect((await ask('students', { group_by: 'class' })).groups).toContainEqual({ value: 'א', count: 2 });
+    expect((await ask('payments', { filters: [f('direction', 'equals', 'חיוב')], group_by: 'month', sum_field: 'amount' })).groups)
+      .toEqual([{ value: '2026-12', count: 2, sum: { USD: 700, ILS: 1400 } }, { value: '2026-11', count: 1, sum: { ILS: 1400 } }]);
+  });
+  it('payments: who entered, cancelled only on request; the change log', async () => {
+    expect((await ask('payments')).count).toBe(4);
+    expect((await ask('payments', { filters: [f('cancelled', 'equals', 'true')], fields: ['cancellation_reason'] })).rows[0].cancellation_reason).toBe('טעות');
+    expect((await ask('payments', { filters: [f('entered_by', 'equals', 'שרה')] })).count).toBe(1);
+    expect((await ask('changes')).rows).toMatchObject([{ name: 'כהן משה', old_value: '1000', new_value: '1400' }]);
+  });
+  it('no match shows the recorded spellings; a wrong field names the right ones', async () => {
+    expect((await ask('students', { filters: [f('city', 'equals', 'אמריקה')] })).recorded_values).toEqual([{ field: 'city', values: ['אלעד', 'ארה"ב'] }]);
+    await expect(ask('students', { sort_by: 'age_years' })).rejects.toThrow(/age_in_months/);
+    await expect(ask('students', { filters: [f('constructor', 'equals', 'x')] })).rejects.toThrow('Unknown field');
+    await expect(run('constructor')).rejects.toThrow('Unknown tool');
+  });
+  it('a long list is cut but its real size is reported; a failed read is an error', async () => {
+    const many = { ...TABLES, students: Array.from({ length: 1500 }, (_, i) => student(`s${i}`, 'א', `ב${i}`)) };
+    const r = await ask('students', {}, fakeDb(many));
+    expect([r.count, r.shown_all, r.rows.length]).toEqual([1500, false, 100]);
+    await expect(ask('students', {}, fakeDb(TABLES, true))).rejects.toThrow('down');
+  });
+  it('age: the birth date first, the stored age when there is none', () => {
     const at = new Date(2026, 11, 27);
     expect(ageInMonths({ gregorian_date: '28/12/2006', age: '30' }, at)).toBe(19 * 12 + 11);
     expect(ageInMonths({ gregorian_date: '27/12/2006' }, at)).toBe(20 * 12);
     expect(ageInMonths({ age: '18.10' }, at)).toBe(18 * 12 + 10);
-    const born = { ...TABLES, students: [
-      student('a', 'א', 'א', { gregorian_date: '20/08/2006' }), student('b', 'ב', 'ב', { gregorian_date: '10/08/2006' }),
-      student('c', 'ג', 'ג'), student('d', 'ד', 'ד', { age: '99.1' }), student('e', 'ה', 'ה', { gregorian_date: '01/01/2010' }),
-    ] };
-    expect(ids(await run('list_students', { ...NO_FILTER, sort_by: 'oldest_first' }, fakeDb(born)))).toEqual(['d', 'b', 'a', 'e', 'c']);
-    expect(ids(await run('list_students', { ...NO_FILTER, sort_by: 'youngest_first' }, fakeDb(born)))).toEqual(['e', 'a', 'b', 'd', 'c']);
-  });
-  it('explains a debt with totals', async () => {
-    expect((await run('get_student_payments', { student_id: '1' })).totals).toEqual([
-      { currency: 'ILS', charged: 1400, charges: 1, paid: 0, payments: 0, first_month: '2026-12' }]);
-  });
-  it('a long list is cut, but its real size is reported', async () => {
-    const many = { ...TABLES, students: Array.from({ length: 1500 }, (_, i) => student(`s${i}`, 'א', `ב${i}`)) };
-    const r = await run('list_students', NO_FILTER, fakeDb(many));
-    expect([r.count, r.truncated, r.students.length]).toEqual([1500, true, 100]);
-  });
-  it('student details and payments, without cancelled ones', async () => {
-    expect(await run('get_student', { student_id: '1' })).toMatchObject({ found: true, debt: 1400, monthly_price: '1400', community: null });
-    expect(await run('get_student', { student_id: 'nobody' })).toEqual({ found: false });
-    expect((await run('get_student_payments', { student_id: '1' })).transactions).toEqual([
-      { date: '2026-12-20', month: '2026-12', kind: 'חיוב חודשי', amount: -1400, currency: 'ILS' }]);
-  });
-  it('a failed read is an error, never an empty answer; unknown names are refused', async () => {
-    await expect(run('get_summary', {}, fakeDb(TABLES, true))).rejects.toThrow('down');
-    await expect(run('constructor')).rejects.toThrow('Unknown tool');
-    await expect(run('list_values', { field: 'father_id' })).rejects.toThrow('unknown field');
-  });
-  it('every declared tool works, and payment notes are never read', async () => {
-    for (const t of tools) await run(t.function.name, { ...NO_FILTER, name: 'כהן', student_id: '1', field: 'city' });
-    expect(read.join()).not.toMatch(/note/);
   });
   it('the instructions ask for plain factual answers', () => {
+    expect(tools.map((t) => t.function.name)).toEqual(['find_person', 'get_person', 'query']);
     expect(systemPrompt('27.12.2026')).toContain('בלי שיקוף רגשי');
     expect(systemPrompt('27.12.2026')).not.toMatch(/מטפל|פסיכולוג/);
   });

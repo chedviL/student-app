@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { systemPrompt } from "./prompt.ts";
-import { runTool, tools, type Db } from "./tools.ts";
+import { runTool, ToolInputError, tools, type Db } from "./tools.ts";
 
 type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 type Message = {
@@ -11,7 +11,7 @@ type Message = {
 };
 
 const MODEL = "gpt-4.1-mini";
-const MAX_STEPS = 6;
+const MAX_STEPS = 8;
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -47,7 +47,7 @@ async function callTool(db: Db, call: ToolCall): Promise<Message> {
     result = await runTool(db, call.function.name, JSON.parse(call.function.arguments || "{}"));
   } catch (error) {
     console.error("ai-assistant tool:", call.function.name, error);
-    result = { error: "הנתון לא נקרא" };
+    result = { error: error instanceof ToolInputError || error instanceof SyntaxError ? error.message : "קריאת הנתון נכשלה" };
   }
   return { role: "tool", tool_call_id: call.id, content: JSON.stringify(result) };
 }
