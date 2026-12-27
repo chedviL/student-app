@@ -1,5 +1,6 @@
 import type { Alumni } from "../types/student";
 import { supabase } from "../lib/supabaseClient";
+import { dbErrorMessage } from "../utils/dbErrors";
 
 function s(value: unknown): string {
   return value == null ? "" : String(value);
@@ -46,6 +47,8 @@ function mapRow(row: Record<string, unknown>): Alumni {
     boarding: s(row.boarding),
     education: s(row.education),
     educationType: s(row.education_type),
+    religion: s(row.religion),
+    religionStudies: s(row.religion_studies),
     isEngaged: "is_engaged" in row ? row.is_engaged === true : undefined,
     weddingDate: "wedding_date" in row ? (row.wedding_date ? String(row.wedding_date) : null) : undefined,
     graduatedAt:
@@ -68,7 +71,7 @@ function mapToRow(alumni: Partial<Alumni>): Record<string, unknown> {
   put("hebrew_date", alumni.hebrewDate);
   put("gregorian_date", alumni.gregorianDate);
   put("age", alumni.age);
-  put("passport_or_id", alumni.passportOrId);
+  put("passport_or_id", alumni.passportOrId === undefined ? undefined : (alumni.passportOrId ?? "").trim() || null);
   put("father_id", alumni.fatherId);
   put("home_phone", alumni.homePhone);
   put("father_phone", alumni.fatherPhone);
@@ -153,7 +156,7 @@ export async function updateAlumnus(
     .single();
 
   if (error) {
-    throw new Error(error.message);
+    throw new Error(dbErrorMessage(error));
   }
 
   return mapRow(data as Record<string, unknown>);

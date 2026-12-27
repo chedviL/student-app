@@ -16,10 +16,10 @@ import { useToast } from '../context/ToastContext';
 export default function TuitionPage() {
   const { studentId } = useParams();
   const goBack = useGoBack('/payments');
-  const { students } = useStudents();
+  const { students, loading: studentsLoading } = useStudents();
   const toast = useToast();
   const student = students.find(
-    (s) => String(s.passportOrId || s.id || '') === String(studentId || '')
+    (s) => !!studentId && (s.passportOrId === studentId || s.id === studentId)
   ) ?? null;
 
   const { balance, history, loading, error, addTransaction } = useStudentTuition(
@@ -50,6 +50,17 @@ export default function TuitionPage() {
     await addTransaction(tx);
     setShowForm(false);
     toast.success('התנועה נוספה');
+  }
+
+  if (!student && !studentsLoading) {
+    return (
+      <div className="search-page with-navbar">
+        <div className="search-shell">
+          <p className="search-state">התלמיד לא נמצא. ייתכן שעבר לבוגרים.</p>
+          <button className="back-button" onClick={goBack}>חזרה</button>
+        </div>
+      </div>
+    );
   }
 
   return (

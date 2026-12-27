@@ -6,6 +6,8 @@ import type { Student } from '../../types/student';
 import type { TransactionType, TuitionCurrency } from '../../types/tuition';
 import { useDialog } from '../../hooks/useDialog';
 import { useToast } from '../../context/ToastContext';
+import { signedAmount } from '../../utils/tuitionRules';
+import { israelToday } from '../../utils/graduation';
 
 export default function ManualPaymentModal({
   students,
@@ -18,7 +20,7 @@ export default function ManualPaymentModal({
   onSaved: () => void;
   preselectedStudentId?: string;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = israelToday();
   const [studentId, setStudentId] = useState(preselectedStudentId ?? '');
   const [amount, setAmount] = useState('');
   const [date, setDate] = useState(today);
@@ -49,8 +51,7 @@ export default function ManualPaymentModal({
     if (isNaN(num) || num === 0) { setErr('יש להזין סכום תקין'); return; }
     if (!date) { setErr('יש לבחור תאריך'); return; }
 
-    // payment/credit → positive, manual_charge → negative
-    const finalAmount = type === 'manual_charge' ? -Math.abs(num) : Math.abs(num);
+    const finalAmount = signedAmount(type, num);
 
     setSaving(true);
     setErr('');
@@ -126,7 +127,7 @@ export default function ManualPaymentModal({
             <label style={{ fontSize: 12, fontWeight: 700, color: '#8b6544', display: 'block', marginBottom: 4 }}>
               סכום ({sym})
             </label>
-            <input style={inp} type="number" step="0.01" min="0" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" dir="ltr" />
+            <input style={inp} type="number" step="0.01" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="0" dir="ltr" />
           </div>
           <div>
             <label style={{ fontSize: 12, fontWeight: 700, color: '#8b6544', display: 'block', marginBottom: 4 }}>תאריך</label>
@@ -142,7 +143,7 @@ export default function ManualPaymentModal({
             <option value="adjustment">התאמה</option>
           </select>
           <div style={{ fontSize: 11, color: '#8b6544', marginTop: 3 }}>
-            {type === 'manual_charge' ? 'הסכום יישמר כשלילי (חיוב)' : 'הסכום יישמר כחיובי (זיכוי/תשלום)'}
+            {type === 'manual_charge' ? 'הסכום יישמר כשלילי (חיוב)' : type === 'adjustment' ? 'סכום רגיל מוסיף לזכות. סכום עם מינוס מוסיף חוב.' : 'הסכום יישמר כחיובי (זיכוי/תשלום)'}
           </div>
         </div>
 

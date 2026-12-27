@@ -5,6 +5,7 @@ import { Pencil, X, Check, Loader2, ChevronLeft } from "lucide-react";
 import { useAlumni } from "../context/AlumniContext";
 import { updateAlumnus } from "../api/alumniApi";
 import type { Alumni } from "../types/student";
+import { diffStudent } from "../utils/studentHelpers";
 import { useStudentTuition } from "../hooks/useStudentTuition";
 import { TuitionModal } from "../components/tuition/TuitionModal";
 import { formatDate, formatDateOrEmpty } from "../utils/dateHelpers";
@@ -24,7 +25,7 @@ const itemVariants = {
   visible: { y: 0, opacity: 1, transition: { duration: 0.2 } },
 };
 
-type FieldDef = { key: keyof Alumni; label: string; type?: "text" | "email" | "tel" };
+type FieldDef = { key: keyof Alumni; label: string; type?: "text" | "email" | "tel" | "date" };
 
 const DISPLAY_FIELDS: FieldDef[] = [
   { key: "alumniPhone",        label: "טלפון אישי",  type: "tel" },
@@ -36,7 +37,7 @@ const DISPLAY_FIELDS: FieldDef[] = [
   { key: "email",              label: "מייל",        type: "email" },
   { key: "community",          label: "קהילה" },
   { key: "paymentStatusNotes", label: "הערה" },
-  { key: "tuitionStartDate",   label: "תחילת גבייה" },
+  { key: "tuitionStartDate",   label: "תחילת גבייה", type: "date" },
 ];
 
 /* ─── inline style helpers ─────────────────────────────────── */
@@ -98,6 +99,7 @@ export default function AlumniCardPage() {
   const [copied, setCopied]           = useState<string | null>(null);
   const [editMode, setEditMode]       = useState(false);
   const [draft, setDraft]             = useState<Partial<Alumni>>({});
+  const [editBase, setEditBase]       = useState<Alumni | null>(null); // the values the edit started from
   const [saving, setSaving]           = useState(false);
   const [saveError, setSaveError]     = useState("");
   const toast = useToast();
@@ -141,6 +143,7 @@ export default function AlumniCardPage() {
   function enterEdit() {
     if (!alumnus) return;
     setDraft({ ...alumnus });
+    setEditBase(alumnus);
     setSaveError("");
     setEditMode(true);
   }
@@ -152,7 +155,7 @@ export default function AlumniCardPage() {
     setSaving(true);
     setSaveError("");
     try {
-      const saved = await updateAlumnus(alumnus.id, draft);
+      const saved = await updateAlumnus(alumnus.id, diffStudent(editBase ?? alumnus, draft));
       updateLocal(saved);
       toast.success("הנתונים נשמרו בהצלחה");
       setEditMode(false);

@@ -13,7 +13,7 @@ const alumni = [mk('a'), mk('b'), mk('c'), mk('d', { tuitionCurrency: null })];
 const alumniLocal = vi.fn();
 const studentsLocal = vi.fn();
 vi.mock('../../context/AlumniContext', () => ({ useAlumni: () => ({ alumni, loading: false, error: '', updateLocal: alumniLocal }) }));
-vi.mock('../../context/StudentsContext', () => ({ useStudents: () => ({ updateLocal: studentsLocal }) }));
+vi.mock('../../context/StudentsContext', () => ({ useStudents: () => ({ students: [], updateLocal: studentsLocal }) }));
 vi.mock('../../context/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 
 const getAllBalances = vi.fn();
@@ -78,7 +78,7 @@ describe('tuition window of an alumnus saves to alumni', () => {
     fireEvent.click(await screen.findByRole('button', { name: /עריכה/ }));
     fireEvent.change(screen.getByDisplayValue('700'), { target: { value: '900' } });
     fireEvent.click(screen.getByRole('button', { name: /שמור/ }));
-    await waitFor(() => expect(updateAlumnus).toHaveBeenCalledWith('d', { tuition: '900', tuitionRank: 'מזומן' }));
+    await waitFor(() => expect(updateAlumnus).toHaveBeenCalledWith('d', { tuition: '900' }));
     await waitFor(() => expect(alumniLocal).toHaveBeenCalled());
     expect(setStudentCurrency).not.toHaveBeenCalled();
     expect(updateStudent).not.toHaveBeenCalled();

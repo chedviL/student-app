@@ -103,23 +103,21 @@ describe('EditPage — SINGLE edit', () => {
     expect(updateSpy.mock.calls[0][0]).not.toHaveProperty('tuition_start_date');
   });
 
-  it('payment section, change tuition only: existing date is re-sent unchanged (never NULL)', async () => {
+  it('payment section, change tuition only: only the tuition is sent', async () => {
     render(<EditForm section="payment" students={[makeStudent(1)]} onDone={vi.fn()} onBack={vi.fn()} />);
     fireEvent.change(inputFor('שכר לימוד'), { target: { value: '1500' } });
     await act(async () => { fireEvent.click(screen.getByText(/שמור/, { selector: 'button' })); });
     await waitFor(() => expect(updateSpy).toHaveBeenCalledTimes(1));
-    const row = updateSpy.mock.calls[0][0];
-    expect(row.tuition).toBe('1500');
-    expect(row.tuition_start_date).toBe('2026-08-20');
+    expect(updateSpy.mock.calls[0][0]).toEqual({ tuition: '1500' });
   });
 
-  it('payment section, clearing the date field does NOT send NULL (empty = do not touch)', async () => {
+  it('payment section, clearing the date is refused with a message and nothing is sent', async () => {
     render(<EditForm section="payment" students={[makeStudent(1)]} onDone={vi.fn()} onBack={vi.fn()} />);
     fireEvent.change(inputFor('תאריך תחילת גבייה'), { target: { value: '' } });
     fireEvent.change(inputFor('שכר לימוד'), { target: { value: '1500' } });
     await act(async () => { fireEvent.click(screen.getByText(/שמור/, { selector: 'button' })); });
-    await waitFor(() => expect(updateSpy).toHaveBeenCalledTimes(1));
-    expect(updateSpy.mock.calls[0][0]).not.toHaveProperty('tuition_start_date');
+    expect(await screen.findByText(/אי אפשר למחוק תאריך תחילת גבייה/)).toBeInTheDocument();
+    expect(updateSpy).not.toHaveBeenCalled();
   });
 
   it('student with no date (wiped) editing another section stays without a NULL write', async () => {

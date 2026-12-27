@@ -179,7 +179,7 @@ export default function EngagedPage() {
           {s.weddingDate ? <span className={`eng-when${soon ? " eng-when--soon" : ""}${d !== null && d <= 1 ? " eng-when--now" : ""}`}>{whenLabel(s.weddingDate, today)}</span> : <span className="eng-when eng-when--none">אין תאריך</span>}
         </td>
         <td className="db-td-link eng-actions">
-          <button className="eng-card-btn" onClick={() => navigate(`/student/${s.passportOrId || s.id}`)} title="לכרטיס התלמיד">כרטיס <ChevronLeft size={14} /></button>
+          <button className="eng-card-btn" onClick={() => navigate(`/student/${encodeURIComponent(s.passportOrId || s.id)}`)} title="לכרטיס התלמיד">כרטיס <ChevronLeft size={14} /></button>
           {confirmRemoveId === s.id ? (
             <span className="eng-confirm">
               <span>לבטל את הסימון?</span>
@@ -286,7 +286,7 @@ export default function EngagedPage() {
                 <ul className="eng-recent-list">
                   {recentlyMarried.map((a) => (
                     <li key={a.id}>
-                      <button className="eng-recent-item" onClick={() => navigate(`/alumni/${a.passportOrId || a.id}`)}>
+                      <button className="eng-recent-item" onClick={() => navigate(`/alumni/${encodeURIComponent(a.passportOrId || a.id)}`)}>
                         <b>{fullName(a)}</b>
                         <span dir="ltr">{fmtIsoDate(a.weddingDate)}</span>
                         <span className="eng-heb-small">{hebrewDateLabel(a.weddingDate)}</span>

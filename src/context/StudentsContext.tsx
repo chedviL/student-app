@@ -50,6 +50,7 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
   // an account switch can never repopulate another session's data.
   const activeUserRef = useRef<string | null>(null);
   const requestSeqRef = useRef(0);
+  const localChangesRef = useRef(0); // counts local edits, see the quiet refresh below
 
   const refresh = useCallback(async () => {
     const requestUser = activeUserRef.current;
@@ -74,6 +75,7 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
 
   // עדכון מיידי של תלמיד אחד ב-state (ללא המתנה ל-Realtime)
   const updateLocal = useCallback((updated: Student) => {
+    localChangesRef.current++;
     setStudents((prev) =>
       prev.map((s) => (s.id === updated.id ? updated : s))
     );
@@ -82,14 +84,16 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
 
   // הסרה מיידית של תלמיד מה-state (לאחר פעולת "יצא")
   const removeLocal = useCallback((id: string) => {
+    localChangesRef.current++;
     setStudents((prev) => prev.filter((s) => s.id !== id));
     setLastUpdated(new Date());
   }, []);
 
   // הוספה מיידית של תלמיד חדש ל-state
   const addLocal = useCallback((student: Student) => {
+    localChangesRef.current++;
     setStudents((prev) => {
-      const next = [...prev, student];
+      const next = [...prev.filter((x) => x.id !== student.id), student];
       return next.sort((a, b) => (a.lastName || "").localeCompare(b.lastName || "", "he"));
     });
     setLastUpdated(new Date());
@@ -111,6 +115,30 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
     refresh();
   }, [userId, refresh]);
 
+  // Changes made by other users: re-read quietly when the user comes back to the tab.
+  // Without this a screen left open keeps showing (and editing) old data.
+  useEffect(() => {
+    if (!userId) return;
+    let last = Date.now();
+    const onVisible = async () => {
+      if (document.visibilityState !== "visible" || Date.now() - last < 60_000) return;
+      last = Date.now();
+      const seq = requestSeqRef.current;
+      const changes = localChangesRef.current;
+      try {
+        const data = await getStudents();
+        // dropped if something was saved, reloaded or logged out in the meantime
+        if (activeUserRef.current !== userId || requestSeqRef.current !== seq || localChangesRef.current !== changes) return;
+        setStudents(data);
+        setLastUpdated(new Date());
+      } catch {
+        /* offline: keep what is on screen */
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [userId]);
+
   // ── Supabase Realtime subscription ─────────────────────────────────────────
   useEffect(() => {
     if (!userId) return;                         // no subscription without a session
@@ -128,7 +156,7 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
             const inserted = mapRow(newRow as Record<string, unknown>);
             setStudents((prev) => {
               // insert in correct alphabetical position
-              const next = [...prev, inserted];
+              const next = [...prev.filter((x) => x.id !== inserted.id), inserted];
               return next.sort((a, b) =>
                 (a.lastName || "").localeCompare(b.lastName || "", "he")
               );

@@ -17,5 +17,9 @@ export function diffStudent(original: Student, draft: Partial<Student>): Partial
     const after = draft[key] ?? "";
     if (before !== after) (patch as Record<string, unknown>)[key] = draft[key];
   }
+  // full_name is stored separately in the database; keep it in step with the name
+  if ("firstName" in patch || "lastName" in patch) {
+    patch.fullName = `${patch.lastName ?? original.lastName ?? ""} ${patch.firstName ?? original.firstName ?? ""}`.trim();
+  }
   return patch;
 }

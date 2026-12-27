@@ -595,7 +595,7 @@ export default function AlumniPage() {
                         <td className="db-td-link">
                           <button
                             className="db-card-btn"
-                            onClick={() => navigate(`/alumni/${alumni.passportOrId || alumni.id}`)}
+                            onClick={() => navigate(`/alumni/${encodeURIComponent(alumni.passportOrId || alumni.id)}`)}
                             title="פתח כרטיס"
                           >
                             ←

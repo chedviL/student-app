@@ -69,7 +69,7 @@ function AlertDialog({ rows, onClose }: { rows: Row[]; onClose: () => void }) {
         <ul className="billing-alert-list">
           {rows.map(({ student: s, gaps }) => (
             <li key={s.id}>
-              <Link to={`/student/${s.passportOrId || s.id}`} onClick={onClose}>{s.lastName} {s.firstName}</Link>
+              <Link to={`/student/${encodeURIComponent(s.passportOrId || s.id)}`} onClick={onClose}>{s.lastName} {s.firstName}</Link>
               <span>חסר: {gaps.map((g) => BILLING_GAP_LABEL[g]).join(", ")}</span>
             </li>
           ))}

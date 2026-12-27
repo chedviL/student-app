@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { getAllTransactions } from '../../api/tuitionApi';
+import { CancelledTag } from './CancelledTag';
 import type { TxWithPerson } from '../../api/tuitionApi';
 import { fmtDate, txTypeLabel } from '../tuition/TuitionSection';
 import type { TransactionType } from '../../types/tuition';
@@ -33,6 +34,7 @@ export default function PaymentsTransactions({ students }: { students: Student[]
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const [limit, setLimit] = useState(500); // rows drawn at once; search and count cover everything
   const [searchStudent, setSearchStudent] = useState('');
   const [filterMonth, setFilterMonth] = useState('');
   const [filterCurrency, setFilterCurrency] = useState('');
@@ -119,16 +121,16 @@ export default function PaymentsTransactions({ students }: { students: Student[]
               {displayed.length === 0 && (
                 <tr><td colSpan={7} style={{ textAlign: 'center', padding: 24, color: '#8b6544' }}>לא נמצאו תנועות</td></tr>
               )}
-              {displayed.map((tx) => (
-                <tr key={tx.id} style={{ borderBottom: '1px solid rgba(231,212,175,0.3)' }}>
+              {displayed.slice(0, limit).map((tx) => (
+                <tr key={tx.id} style={{ opacity: tx.cancelledAt ? 0.55 : 1, borderBottom: '1px solid rgba(231,212,175,0.3)' }}>
                   <td style={{ padding: '7px 10px', color: '#8b6544' }}>{fmtDate(tx.transactionDate)}</td>
                   <td style={{ padding: '7px 10px', color: '#8b6544', direction: 'ltr' }}>{tx.billingMonth.slice(0, 7)}</td>
                   <td style={{ padding: '7px 10px', fontWeight: 700, color: '#4c2415' }}>
                     {tx.isAlumni && <AlumniBadge />}
                     {tx.studentName ?? tx.studentId}
                   </td>
-                  <td style={{ padding: '7px 10px', color: '#5a3420' }}>{txTypeLabel(tx.transactionType)}</td>
-                  <td style={{ padding: '7px 10px', textAlign: 'left', fontWeight: 800, direction: 'ltr', color: tx.amount < 0 ? '#c62828' : '#2e7d32' }}>
+                  <td style={{ padding: '7px 10px', color: '#5a3420' }}>{txTypeLabel(tx.transactionType)}{tx.cancelledAt && <CancelledTag reason={tx.cancellationReason} />}</td>
+                  <td style={{ padding: '7px 10px', textAlign: 'left', fontWeight: 800, direction: 'ltr', textDecoration: tx.cancelledAt ? 'line-through' : undefined, color: tx.amount < 0 ? '#c62828' : '#2e7d32' }}>
                     {tx.amount < 0 ? '-' : '+'}{Math.abs(tx.amount).toLocaleString('he-IL')} {tx.currency === 'ILS' ? '₪' : '$'}
                   </td>
                   <td style={{ padding: '7px 10px', color: '#8b6544', fontSize: 12 }}>{tx.source === 'automatic' ? 'אוטומטי' : 'ידני'}</td>
@@ -137,6 +139,11 @@ export default function PaymentsTransactions({ students }: { students: Student[]
               ))}
             </tbody>
           </table>
+          {displayed.length > limit && (
+            <button onClick={() => setLimit((n) => n + 500)} style={{ ...inp, display: 'block', margin: '12px auto', cursor: 'pointer' }}>
+              להציג עוד ({displayed.length - limit} נוספות)
+            </button>
+          )}
         </div>
       )}
     </div>

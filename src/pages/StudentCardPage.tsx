@@ -35,7 +35,7 @@ const itemVariants = {
 
 // ─── field definitions ────────────────────────────────────────────────────────
 
-type FieldDef = { key: keyof Student; label: string; type?: "text" | "email" | "tel" };
+type FieldDef = { key: keyof Student; label: string; type?: "text" | "email" | "tel" | "date" };
 
 const DISPLAY_FIELDS: FieldDef[] = [
   { key: "fatherName",         label: "שם האב" },
@@ -47,7 +47,7 @@ const DISPLAY_FIELDS: FieldDef[] = [
   { key: "age",                label: "גיל" },
   { key: "community",          label: "קהילה" },
   { key: "paymentStatusNotes", label: "הערה" },
-  { key: "tuitionStartDate",   label: "תחילת גבייה" },
+  { key: "tuitionStartDate",   label: "תחילת גבייה", type: "date" },
 ];
 
 // 12 data fields + 1 birthdate = 13 fields, rows 14+15 = action buttons
@@ -107,6 +107,7 @@ export default function StudentCardPage() {
   const [copied, setCopied]           = useState<string | null>(null);
   const [editMode, setEditMode]       = useState(false);
   const [draft, setDraft]             = useState<Partial<Student>>({});
+  const [editBase, setEditBase]       = useState<Student | null>(null); // the values the edit started from
   const [saving, setSaving]           = useState(false);
   const [saveError, setSaveError]     = useState("");
   const toast = useToast();
@@ -154,6 +155,7 @@ export default function StudentCardPage() {
   function enterEdit() {
     if (!student) return;
     setDraft({ ...student });
+    setEditBase(student);
     setSaveError("");
     setEditMode(true);
   }
@@ -169,7 +171,7 @@ export default function StudentCardPage() {
     setSaving(true);
     setSaveError("");
     try {
-      const patch = diffStudent(student, draft);
+      const patch = diffStudent(editBase ?? student, draft);
       if (Object.keys(patch).length === 0) {
         setEditMode(false);
         setDraft({});
