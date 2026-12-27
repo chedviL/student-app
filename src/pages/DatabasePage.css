@@ -774,17 +774,15 @@
 
 .db-add-hint { margin: 0; font-size: 13px; color: #8b6544; }
 
-/* tuition state: the colors of the button in the student card */
+/* tuition state: red = debt, green = credit or 0; quiet, so it does not take over the table */
 .db-balance {
   display: inline-block;
-  padding: 3px 10px;
-  border: 1px solid #ccc;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #f5f5f5, #e0e0e0);
-  color: #555;
-  font-weight: 700;
+  padding: 1px 8px;
+  border-radius: 6px;
+  color: #7b6a58;
+  font-weight: 600;
   white-space: nowrap;
 }
-.db-balance--debt { background: linear-gradient(180deg, #ffebee, #ef9a9a); color: #b71c1c; border-color: rgba(198, 40, 40, 0.4); }
-.db-balance--credit,
-.db-balance--zero { background: linear-gradient(180deg, #e8f5e9, #a5d6a7); color: #1b5e20; border-color: rgba(46, 125, 50, 0.4); }
+.db-balance--debt { background: #fdeeee; color: #b3261e; }
+.db-balance--credit { background: #edf6ee; color: #2e7d32; }
+.db-balance--zero { color: #2e7d32; font-weight: 400; }

@@ -10,6 +10,10 @@ vi.mock('../../lib/supabaseClient', () => ({ supabase: {} }));
 vi.mock('../../api/tuitionApi', () => ({ getAllBalances: () => getAllBalances() }));
 vi.mock('../../utils/excelExport', () => ({ exportToExcel: (...a: unknown[]) => exportToExcel(...a), todayStr: () => 'x' }));
 const students = ['debt', 'credit', 'zero', 'none'].map((id) => ({ id, firstName: id, lastName: 'כהן', passportOrId: id, tuition: '' })) as Student[];
+Object.assign(students[0], { tuition: '1400', tuitionCurrency: 'ILS' });
+Object.assign(students[1], { tuition: '700', tuitionCurrency: 'USD' });
+Object.assign(students[2], { tuition: '0', tuitionCurrency: 'ILS' });
+Object.assign(students[3], { tuition: '900' });
 vi.mock('../../context/StudentsContext', () => ({ useStudents: () => ({ students, loading: false, error: '', updateLocal: vi.fn(), removeLocal: vi.fn(), addLocal: vi.fn() }) }));
 vi.mock('../../context/AlumniContext', () => ({ useAlumni: () => ({ addLocal: vi.fn() }) }));
 vi.mock('../../context/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
@@ -27,7 +31,7 @@ describe('database page: tuition state', () => {
     open();
     expect((await screen.findByText('חוב 1,400 ₪')).className).toContain('db-balance--debt');
     expect(screen.getByText('זיכוי 200 $').className).toContain('db-balance--credit');
-    expect(screen.getByText('0 ₪').className).toContain('db-balance--zero');
+    expect(screen.getByText('0 ₪', { selector: '.db-balance' }).className).toContain('db-balance--zero');
     expect(screen.getByText('לא הוגדר').className).toContain('db-balance--none');
 
     fireEvent.click(screen.getByRole('button', { name: /^ייצוא$/ }));
@@ -38,10 +42,20 @@ describe('database page: tuition state', () => {
     expect(cols).toContainEqual(expect.objectContaining({ key: 'balance', label: 'מצב שכ"ל' }));
   });
 
+  it('shows the currency next to the price, and guesses none when it is missing', async () => {
+    getAllBalances.mockResolvedValue([bal('debt', -1400, 'ILS')]);
+    open();
+    await screen.findByText('חוב 1,400 ₪');
+    for (const price of ['1400 ₪', '700 $', '0 ₪', '900']) expect(screen.getByText(price, { selector: 'td > span:not(.db-balance)' })).toBeInTheDocument();
+    // editing works on the bare number
+    fireEvent.click(screen.getAllByTitle('ערוך שורה')[0]);
+    expect(screen.getByDisplayValue(/^(1400|700|0|900)$/)).toBeInTheDocument();
+  });
+
   it('when loading fails it says so and never shows 0', async () => {
     getAllBalances.mockRejectedValue(new Error('x'));
     open();
     expect(await screen.findAllByText('לא נטען')).toHaveLength(4);
-    expect(screen.queryByText(/^0 /)).toBeNull();
+    expect(document.querySelector('.db-balance')).toBeNull();
   });
 });

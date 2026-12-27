@@ -42,7 +42,6 @@ const COLUMNS: ColDef[] = [
   { key: "lastName",      label: "משפחה",       width: 110, editable: true },
   { key: "firstName",     label: "שם",           width: 90,  editable: true },
   { key: "className",     label: "שיעור",        width: 80,  editable: true },
-  { key: "balance",       label: 'מצב שכ"ל',     width: 120 },
   { key: "passportOrId",  label: 'ת"ז',          width: 110, dir: "ltr" },
   { key: "age",           label: "גיל",          width: 56,  editable: true },
   { key: "community",     label: "קהילה",        width: 100, editable: true },
@@ -55,6 +54,7 @@ const COLUMNS: ColDef[] = [
   { key: "city",          label: "עיר",          width: 90,  editable: true },
   { key: "street",        label: "רחוב",         width: 120, editable: true },
   { key: "tuition",       label: 'שכ"ל',         width: 80,  editable: true },
+  { key: "balance",       label: 'מצב שכ"ל',     width: 120 },
   { key: "tuitionRank",   label: "אמצעי",        width: 90,  editable: true },
   // read-only here on purpose: it decides from when a student is billed; changed in the edit page
   { key: "tuitionStartDate", label: "תחילת גבייה", width: 100, dir: "ltr" },
@@ -65,7 +65,7 @@ const COLUMNS: ColDef[] = [
   { key: "gregorianDate", label: "תאריך לועזי",  width: 110, editable: true },
 ];
 
-// ─── Tuition state badge (same states and colors as the button in the student card) ──
+// ─── Tuition state badge (same states and amounts as the button in the student card) ──
 
 type Balances = Map<string, TuitionBalance> | "loading" | "error";
 
@@ -259,6 +259,12 @@ function RowCell({
         {notes  && <span style={{ fontSize: 12, color: "#6b4c2a" }}>{notes}</span>}
       </span>
     );
+  }
+
+  // ── Read-only: price with its currency; free text and a missing currency stay as written ──
+  if (col.key === "tuition" && /^\d+(\.\d+)?$/.test(original.trim())) {
+    const symbol = { ILS: "₪", USD: "$" }[student.tuitionCurrency ?? ""];
+    return <span style={{ whiteSpace: "nowrap" }}>{original.trim()}{symbol ? ` ${symbol}` : ""}</span>;
   }
 
   // ── Read-only: gregorian date ──
