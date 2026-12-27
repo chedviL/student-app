@@ -1,9 +1,11 @@
 import { BrowserRouter, Route, Routes, useLocation, useNavigationType, Navigate, Outlet } from "react-router-dom";
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef } from "react";
+import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
 import Navbar from "../components/common/Navbar";
 import Loading, { Splash } from "../components/common/Loading";
 import HomePage from "../pages/HomePage";
 import LoginPage from "../pages/LoginPage";
+import ErrorBoundary from "../components/common/ErrorBoundary";
+import { lazyPage } from "../utils/lazyPage";
 import ProtectedRoute from "./ProtectedRoute";
 import { useAuth } from "../context/AuthContext";
 
@@ -29,19 +31,19 @@ const pageImports = {
   maintenance: () => import("../pages/MaintenancePage"),
 };
 
-const SearchStudentPage = lazy(pageImports.search);
-const DatabasePage      = lazy(pageImports.database);
-const EditPage          = lazy(pageImports.edit);
-const StudentCardPage   = lazy(pageImports.studentCard);
-const TuitionPage       = lazy(pageImports.tuition);
-const AlumniPage        = lazy(pageImports.alumni);
-const AlumniCardPage    = lazy(pageImports.alumniCard);
-const PaymentsPage      = lazy(pageImports.payments);
-const EngagedPage       = lazy(pageImports.engaged);
-const AIAssistantPage   = lazy(pageImports.ai);
-const FeedbackPage      = lazy(pageImports.feedback);
-const SetPasswordPage   = lazy(pageImports.setPassword);
-const MaintenancePage   = lazy(pageImports.maintenance);
+const SearchStudentPage = lazyPage(pageImports.search);
+const DatabasePage      = lazyPage(pageImports.database);
+const EditPage          = lazyPage(pageImports.edit);
+const StudentCardPage   = lazyPage(pageImports.studentCard);
+const TuitionPage       = lazyPage(pageImports.tuition);
+const AlumniPage        = lazyPage(pageImports.alumni);
+const AlumniCardPage    = lazyPage(pageImports.alumniCard);
+const PaymentsPage      = lazyPage(pageImports.payments);
+const EngagedPage       = lazyPage(pageImports.engaged);
+const AIAssistantPage   = lazyPage(pageImports.ai);
+const FeedbackPage      = lazyPage(pageImports.feedback);
+const SetPasswordPage   = lazyPage(pageImports.setPassword);
+const MaintenancePage   = lazyPage(pageImports.maintenance);
 
 function prefetchPages() {
   const run = () => {
@@ -165,7 +167,9 @@ function AppLayout() {
       <Suspense fallback={<Loading />}>
         {/* keyed fade-in: new page appears immediately, no waiting for an exit animation */}
         <div key={pathname} className="page-fade">
-          <Outlet />
+          <ErrorBoundary>
+            <Outlet />
+          </ErrorBoundary>
         </div>
       </Suspense>
     </ProtectedRoute>
@@ -232,8 +236,10 @@ export default function AppRouter() {
 
   return (
     <BrowserRouter>
-      <ScrollManager />
-      <AppRoutes />
+      <ErrorBoundary>
+        <ScrollManager />
+        <AppRoutes />
+      </ErrorBoundary>
     </BrowserRouter>
   );
 }

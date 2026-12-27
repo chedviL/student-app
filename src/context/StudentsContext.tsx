@@ -10,6 +10,7 @@ import {
 import type { Student } from "../types/student";
 import { getStudents, mapRow } from "../api/studentsApi";
 import { supabase } from "../lib/supabaseClient";
+import { loadErrorMessage } from "../utils/dbErrors";
 import { useAuth } from "./AuthContext";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -67,7 +68,7 @@ export function StudentsProvider({ children }: { children: ReactNode }) {
       setLastUpdated(new Date());
     } catch (err) {
       if (!isCurrent()) return;
-      setError(err instanceof Error ? err.message : "שגיאה בטעינת נתונים");
+      setError(loadErrorMessage(err));
     } finally {
       if (isCurrent()) setLoading(false);
     }

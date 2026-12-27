@@ -16,7 +16,7 @@ import { useToast } from '../context/ToastContext';
 export default function TuitionPage() {
   const { studentId } = useParams();
   const goBack = useGoBack('/payments');
-  const { students, loading: studentsLoading } = useStudents();
+  const { students, loading: studentsLoading, error: studentsError } = useStudents();
   const toast = useToast();
   const student = students.find(
     (s) => !!studentId && (s.passportOrId === studentId || s.id === studentId)
@@ -56,7 +56,7 @@ export default function TuitionPage() {
     return (
       <div className="search-page with-navbar">
         <div className="search-shell">
-          <p className="search-state">התלמיד לא נמצא. ייתכן שעבר לבוגרים.</p>
+          <p className="search-state">{studentsError || 'התלמיד לא נמצא. ייתכן שעבר לבוגרים.'}</p>
           <button className="back-button" onClick={goBack}>חזרה</button>
         </div>
       </div>

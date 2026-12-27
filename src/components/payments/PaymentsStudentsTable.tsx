@@ -8,6 +8,7 @@ import { updateStudent } from '../../api/studentsApi';
 import { useStudents } from '../../context/StudentsContext';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { useToast } from '../../context/ToastContext';
+import { matchesWords, normalizeText } from '../../utils/searchHelpers';
 import { isFreeOfCharge } from '../../utils/tuitionRules';
 import { RankSelect } from '../tuition/RankSelect';
 import { useFadeOnChange } from '../../hooks/useFadeOnChange';
@@ -101,12 +102,11 @@ export default function PaymentsStudentsTable({
 
   const filtered = useMemo(() => {
     let list = students.filter((s) => {
-      const q = search.toLowerCase();
-      if (q &&
-        !`${s.lastName} ${s.firstName}`.toLowerCase().includes(q) &&
-        !s.passportOrId.includes(q) &&
-        !(s.className ?? '').toLowerCase().includes(q) &&
-        !(s.fatherName ?? '').toLowerCase().includes(q)
+      // class as a whole phrase: "קיבוץ ב" must not match every "קיבוץ" with a ב in the name
+      if (search &&
+        !matchesWords(search, [s.lastName, s.firstName, s.passportOrId]) &&
+        !matchesWords(search, [s.fatherName]) &&
+        !normalizeText(s.className).includes(normalizeText(search))
       ) return false;
       if (filterCurrency && s.tuitionCurrency !== filterCurrency) return false;
       if (filterRank && s.tuitionRank !== filterRank) return false;

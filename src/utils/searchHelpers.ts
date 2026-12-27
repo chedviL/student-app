@@ -60,3 +60,14 @@ export function inDateRange(iso: string, from: string, to: string): boolean {
   if (to && iso > to) return false;
   return true;
 }
+
+/** Text for comparing names: no case, no quote marks of any kind (באב"ד = באב״ד = באבד), single spaces. */
+export function normalizeText(value: string | null | undefined): string {
+  return String(value ?? "").toLowerCase().replace(/["'`׳״’‘”“]/g, "").replace(/\s+/g, " ").trim();
+}
+
+/** Every typed word appears in one of the fields, in any order ("כהן יוסף" = "יוסף כהן"). */
+export function matchesWords(query: string, fields: Array<string | null | undefined>): boolean {
+  const hay = normalizeText(fields.map((f) => f ?? "").join(" "));
+  return normalizeText(query).split(" ").every((w) => hay.includes(w));
+}

@@ -7,6 +7,7 @@ import {
   StickyNote, CreditCard,
 } from "lucide-react";
 import { useStudents } from "../context/StudentsContext";
+import { normalizeText } from "../utils/searchHelpers";
 import { updateStudent } from "../api/studentsApi";
 import type { Student } from "../types/student";
 import { diffStudent } from "../utils/studentHelpers";
@@ -126,10 +127,6 @@ const SECTIONS: {
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
-function normalize(t: string) {
-  return (t || "").toLowerCase().replace(/['״׳]/g, "").replace(/\s+/g, " ").trim();
-}
-
 function SectionIcon({ name, size = 22 }: { name: string; size?: number }) {
   const icons: Record<string, React.ReactNode> = {
     User:       <User size={size} />,
@@ -153,11 +150,11 @@ function StudentPicker({
   const [query, setQuery] = useState("");
 
   const results = useMemo(() => {
-    const q = normalize(query);
+    const q = normalizeText(query);
     if (q.length < 2) return [];
     return students.filter((s) => {
-      const fn = normalize(s.firstName);
-      const ln = normalize(s.lastName);
+      const fn = normalizeText(s.firstName);
+      const ln = normalizeText(s.lastName);
       const id = (s.passportOrId || "").replace(/\D/g, "");
       const terms = q.split(" ").filter(Boolean);
       const textMatch = terms.every(
@@ -185,7 +182,7 @@ function StudentPicker({
         </div>
       </div>
       {loading && <p className="search-state is-loading" role="status">טוען...</p>}
-      {!loading && normalize(query).length >= 2 && results.length === 0 && (
+      {!loading && normalizeText(query).length >= 2 && results.length === 0 && (
         <p className="search-state">לא נמצאו תוצאות</p>
       )}
       {results.length > 0 && (
@@ -526,11 +523,11 @@ function BulkPicker({
   }, [filterType, filterValue, manualIds, all]);
 
   const manualResults = useMemo(() => {
-    const q = normalize(manualQuery);
+    const q = normalizeText(manualQuery);
     if (q.length < 2) return [];
     return all.filter((s) => {
-      const fn = normalize(s.firstName);
-      const ln = normalize(s.lastName);
+      const fn = normalizeText(s.firstName);
+      const ln = normalizeText(s.lastName);
       return (
         fn.split(" ").some((w) => w.startsWith(q)) ||
         ln.split(" ").some((w) => w.startsWith(q))

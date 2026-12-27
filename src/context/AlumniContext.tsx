@@ -8,6 +8,7 @@ import {
   type ReactNode,
 } from "react";
 import type { Alumni } from "../types/student";
+import { loadErrorMessage } from "../utils/dbErrors";
 import { getAlumni } from "../api/alumniApi";
 import { supabase } from "../lib/supabaseClient";
 import { useAuth } from "./AuthContext";
@@ -120,7 +121,7 @@ export function AlumniProvider({ children }: { children: ReactNode }) {
       setLastUpdated(new Date());
     } catch (err) {
       if (!isCurrent()) return;
-      setError(err instanceof Error ? err.message : "שגיאה בטעינת נתונים");
+      setError(loadErrorMessage(err));
     } finally {
       if (isCurrent()) setLoading(false);
     }

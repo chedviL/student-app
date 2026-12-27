@@ -8,7 +8,7 @@ import { updateAlumnus } from '../../api/alumniApi';
 import { useStudents } from '../../context/StudentsContext';
 import { useAlumni } from '../../context/AlumniContext';
 import type { TuitionCurrency, NewManualTransaction, TuitionMonthSummary } from '../../types/tuition';
-import type { Student } from '../../types/student';
+import type { Alumni, Student } from '../../types/student';
 import { useDialog } from '../../hooks/useDialog';
 import { useToast } from '../../context/ToastContext';
 import { RankSelect } from './RankSelect';
@@ -111,6 +111,9 @@ export function TuitionModal({ student, isAlumni = false, onClose, onTransaction
     setCurrencyError('');
     try {
       await updateCurrency(newCurrency);
+      // the lists, the edit page and the "missing details" alert read it from here
+      if (isAlumni) updateLocalAlumnus({ ...(student as Alumni), tuitionCurrency: newCurrency });
+      else updateLocal({ ...(student as Student), tuitionCurrency: newCurrency });
       onTransactionAdded?.();
       toast.success('המטבע עודכן');
     } catch (e) {
