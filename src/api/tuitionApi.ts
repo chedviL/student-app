@@ -167,15 +167,6 @@ export async function cancelTransaction(id: string, reason: string): Promise<TxW
   return enriched;
 }
 
-/** @deprecated Use cancelTransaction instead. Kept for test cleanup via service_role only. */
-export async function deleteTransaction(id: string): Promise<void> {
-  const { error } = await supabase
-    .from('tuition_transactions')
-    .delete()
-    .eq('id', id);
-  if (error) throw new Error(error.message);
-}
-
 /** All balances — used by PaymentsPage overview */
 export async function getAllBalances(): Promise<TuitionBalance[]> {
   const rows = await fetchAllRows((from, to) =>
@@ -414,17 +405,6 @@ export async function getMonthAggregates(): Promise<MonthAggregate[]> {
 
   return Array.from(map.values());
 }
-
-/** Trigger monthly processing for a given month (defaults to current month).
- *  Calls the Postgres function directly via rpc. */
-export async function runMonthlyProcessing(billingMonth?: string): Promise<void> {
-  const month = billingMonth ?? new Date().toISOString().slice(0, 7) + '-01';
-  const { error } = await supabase.rpc('process_monthly_tuition', {
-    p_billing_month: month,
-  });
-  if (error) throw new Error(error.message);
-}
-
 
 /** Update a student's tuition currency (ILS / USD / null to clear) */
 export async function setStudentCurrency(

@@ -144,18 +144,6 @@ export async function getStudents(): Promise<Student[]> {
   return (data ?? []).map(mapRow);
 }
 
-// קריאת תלמיד לפי ID
-export async function getStudentById(id: string): Promise<Student | null> {
-  const { data, error } = await supabase
-    .from("students")
-    .select("*")
-    .eq("id", id)
-    .single();
-
-  if (error) return null;
-  return mapRow(data);
-}
-
 function withCleanPrice<T extends Partial<Student>>(student: T): T {
   return student.tuition === undefined ? student : { ...student, tuition: normalizePrice(student.tuition) };
 }
@@ -189,16 +177,3 @@ export async function updateStudent(id: string, student: Partial<Student>): Prom
   if (error) throw new Error(dbErrorMessage(error));
   return mapRow(data);
 }
-
-// מחיקת תלמיד
-export async function deleteStudent(id: string): Promise<void> {
-  const { error } = await supabase
-    .from("students")
-    .delete()
-    .eq("id", id);
-
-  if (error) throw new Error(error.message);
-}
-
-// פונקציה ריקה לתאימות לאחור (לא נדרשת יותר עם Supabase)
-export function clearStudentsCache() {}

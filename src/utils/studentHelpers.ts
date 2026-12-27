@@ -1,9 +1,5 @@
 import type { Student } from "../types/student";
 
-export function getFullName(student: Student): string {
-  return `${student.firstName} ${student.lastName}`;
-}
-
 /**
  * מחזיר רק את השדות ששונו בטיוטה ביחס למקור.
  * מונע שליחת ערכים ישנים (stale) של שדות שהמשתמש לא נגע בהם —
