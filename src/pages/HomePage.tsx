@@ -1,21 +1,21 @@
-import { useState, useEffect, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   Search,
   Database,
   Pencil,
   GraduationCap,
   CreditCard,
-} from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
-import "./HomePage.css";
-import logo from "../assets/logo.webp";
+} from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import './HomePage.css';
+import logo from '../assets/logo.webp';
 
-import slide1 from "../images/optimized/044A1227.webp";
-import slide2 from "../images/optimized/044A1230.webp";
-import slide3 from "../images/optimized/044A1231.webp";
-import slide4 from "../images/optimized/044A1236.webp";
-import slide5 from "../images/optimized/044A1249.webp";
+import slide1 from '../images/optimized/044A1227.webp';
+import slide2 from '../images/optimized/044A1230.webp';
+import slide3 from '../images/optimized/044A1231.webp';
+import slide4 from '../images/optimized/044A1236.webp';
+import slide5 from '../images/optimized/044A1249.webp';
 
 const slides = [slide1, slide2, slide3, slide4, slide5];
 
@@ -28,27 +28,26 @@ export default function HomePage() {
   const [tabHidden, setTabHidden] = useState(() => document.hidden);
   const touchStartX = useRef<number | null>(null);
 
-  // לא מחליפים תמונות כשהלשונית מוסתרת
+  // the pictures do not change while the tab is hidden
   useEffect(() => {
     const onVis = () => setTabHidden(document.hidden);
-    document.addEventListener("visibilitychange", onVis);
-    return () => document.removeEventListener("visibilitychange", onVis);
+    document.addEventListener('visibilitychange', onVis);
+    return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  // התמונה הראשונה נטענת מיד; את השאר טוענים ברקע רק אחרי שהדף מוכן,
-  // כדי שלא יתחרו על רוחב הפס עם הטעינה הראשונית
+  // the first picture loads at once, the others only after the page is ready
   useEffect(() => {
     const preload = () =>
       slides.slice(1).forEach((src) => {
         const img = new Image();
-        img.decoding = "async";
+        img.decoding = 'async';
         img.src = src;
       });
     const t = window.setTimeout(preload, 1200);
     return () => window.clearTimeout(t);
   }, []);
 
-  // כל תמונה מוצגת 5 שניות מלאות
+  // every picture is shown for 5 full seconds
   useEffect(() => {
     if (paused || tabHidden) return;
     const timer = window.setTimeout(() => {
@@ -58,7 +57,7 @@ export default function HomePage() {
     return () => window.clearTimeout(timer);
   }, [current, paused, tabHidden]);
 
-  // החלקה בטלפון (RTL: החלקה שמאלה = התמונה הבאה)
+  // swiping on a phone
   const onTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
   };
@@ -76,7 +75,6 @@ export default function HomePage() {
 
   return (
     <div className="home-page with-navbar">
-      {/* ── HERO ── */}
       <div
         className="home-hero"
         onMouseEnter={() => setPaused(true)}
@@ -117,7 +115,7 @@ export default function HomePage() {
             <button
               key={i}
               type="button"
-              className={`home-dot${i === current ? " active" : ""}`}
+              className={`home-dot${i === current ? ' active' : ''}`}
               onClick={() => goTo(i)}
               aria-label={`תמונה ${i + 1}`}
             />
@@ -125,39 +123,38 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* ── CONTENT ── */}
       <div className="home-content">
         <div className="home-cards">
           {[
             {
               icon: <Search size={26} />,
-              title: "חיפוש",
-              text: "איתור תלמידים לפי שם, משפחה או מספר זהות",
-              path: "/search",
+              title: 'חיפוש',
+              text: 'איתור תלמידים לפי שם, משפחה או מספר זהות',
+              path: '/search',
             },
             {
               icon: <Database size={26} />,
-              title: "מסד נתונים",
-              text: "צפייה, סינון, מיון ועריכה של נתוני התלמידים",
-              path: "/database",
+              title: 'מסד נתונים',
+              text: 'צפייה, סינון, מיון ועריכה של נתוני התלמידים',
+              path: '/database',
             },
             {
               icon: <Pencil size={26} />,
-              title: "עריכה",
-              text: "עדכון נתונים לתלמיד בודד או לקבוצה בבת אחת",
-              path: "/edit",
+              title: 'עריכה',
+              text: 'עדכון נתונים לתלמיד בודד או לקבוצה בבת אחת',
+              path: '/edit',
             },
             {
               icon: <GraduationCap size={26} />,
-              title: "בוגרים",
-              text: "רשימת בוגרי הישיבה וניהול נתוניהם",
-              path: "/alumni",
+              title: 'בוגרים',
+              text: 'רשימת בוגרי הישיבה וניהול נתוניהם',
+              path: '/alumni',
             },
             {
               icon: <CreditCard size={26} />,
-              title: "תשלומים",
-              text: "ניהול שכר לימוד, יתרות, תנועות וחיובים",
-              path: "/payments",
+              title: 'תשלומים',
+              text: 'ניהול שכר לימוד, יתרות, תנועות וחיובים',
+              path: '/payments',
             },
           ].map((card, i) => (
             <motion.button

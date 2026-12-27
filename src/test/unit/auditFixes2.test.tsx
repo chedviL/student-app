@@ -24,7 +24,7 @@ import { lazyPage } from '../../utils/lazyPage';
 import { matchesWords, normalizeText } from '../../utils/searchHelpers';
 import { authErrorMessage, loadErrorMessage } from '../../utils/dbErrors';
 import { TuitionModal } from '../../components/tuition/TuitionModal';
-import { MonthRow } from '../../components/tuition/TuitionSection';
+import { MonthRow } from '../../components/tuition/MonthHistory';
 import SearchStudentPage from '../../pages/SearchStudentPage';
 
 const st = { id: '1', firstName: 'יוסף אשר', lastName: 'באב"ד', className: 'א', passportOrId: '11/22', tuition: '700', tuitionRank: '', tuitionCurrency: null } as unknown as Student;

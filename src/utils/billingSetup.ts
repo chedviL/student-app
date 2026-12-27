@@ -1,11 +1,11 @@
-import type { Student } from "../types/student";
+import type { Student } from '../types/student';
 
-export type BillingGap = "price" | "currency" | "startDate";
+export type BillingGap = 'price' | 'currency' | 'startDate';
 
 export const BILLING_GAP_LABEL: Record<BillingGap, string> = {
-  price: "מחיר",
-  currency: "מטבע",
-  startDate: "תאריך תחילת גבייה",
+  price: 'מחיר',
+  currency: 'מטבע',
+  startDate: 'תאריך תחילת גבייה',
 };
 
 /**
@@ -16,12 +16,12 @@ export const BILLING_GAP_LABEL: Record<BillingGap, string> = {
  */
 export function billingGaps(s: Student): BillingGap[] {
   const gaps: BillingGap[] = [];
-  const price = String(s.tuition ?? "").trim();
+  const price = String(s.tuition ?? '').trim();
   // same format the DB function tuition_amount() accepts
   const hasPrice = /^[0-9]+(\.[0-9]+)?$/.test(price);
   if (hasPrice && Number(price) === 0) return [];
-  if (!hasPrice) gaps.push("price");
-  else if (s.tuitionCurrency !== "ILS" && s.tuitionCurrency !== "USD") gaps.push("currency");
-  if (!s.tuitionStartDate) gaps.push("startDate");
+  if (!hasPrice) gaps.push('price');
+  else if (s.tuitionCurrency !== 'ILS' && s.tuitionCurrency !== 'USD') gaps.push('currency');
+  if (!s.tuitionStartDate) gaps.push('startDate');
   return gaps;
 }

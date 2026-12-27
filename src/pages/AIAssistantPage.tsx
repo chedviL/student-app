@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
 import {
   Bot,
   MessageCircleMore,
@@ -9,32 +9,34 @@ import {
   ShieldCheck,
   Sparkles,
   UserRound,
-  WalletCards, RotateCcw } from "lucide-react";
-import { askInstitutionAI, type AIChatMessage } from "../api/aiApi";
-import "./AIAssistantPage.css";
+  WalletCards,
+  RotateCcw,
+} from 'lucide-react';
+import { askInstitutionAI, type AIChatMessage } from '../api/aiApi';
+import './AIAssistantPage.css';
 
 type ChatEntry = AIChatMessage & { id: string };
 
 // a prompt ending with a space waits for a student's name; the others are complete questions
 const STARTER_ACTIONS = [
-  { label: "תמונת מצב כללית", prompt: "תן לי תמונת מצב: כמה תלמידים פעילים, כמה מאורסים ומה סך החובות?", icon: Sparkles },
-  { label: "החובות הגדולים", prompt: "מי חמשת התלמידים עם החוב הגדול ביותר, בשקלים ובדולרים?", icon: WalletCards },
-  { label: "תלמידים לפי שיעור", prompt: "כמה תלמידים יש בכל שיעור?", icon: MessageCircleMore },
-  { label: "פרטי תלמיד", prompt: "מה הפרטים של התלמיד ", icon: UserRound },
-  { label: "תשלומי תלמיד", prompt: "מה החיובים והתשלומים האחרונים של ", icon: Search },
+  { label: 'תמונת מצב כללית', prompt: 'תן לי תמונת מצב: כמה תלמידים פעילים, כמה מאורסים ומה סך החובות?', icon: Sparkles },
+  { label: 'החובות הגדולים', prompt: 'מי חמשת התלמידים עם החוב הגדול ביותר, בשקלים ובדולרים?', icon: WalletCards },
+  { label: 'תלמידים לפי שיעור', prompt: 'כמה תלמידים יש בכל שיעור?', icon: MessageCircleMore },
+  { label: 'פרטי תלמיד', prompt: 'מה הפרטים של התלמיד ', icon: UserRound },
+  { label: 'תשלומי תלמיד', prompt: 'מה החיובים והתשלומים האחרונים של ', icon: Search },
 ];
 
 const INITIAL_MESSAGE: ChatEntry = {
-  id: "welcome",
-  role: "assistant",
-  content: "שלום. אפשר לשאול על תלמידים, בוגרים, פרטי קשר, תשלומים וחובות.",
+  id: 'welcome',
+  role: 'assistant',
+  content: 'שלום. אפשר לשאול על תלמידים, בוגרים, פרטי קשר, תשלומים וחובות.',
 };
 
 export default function AIAssistantPage() {
   const [messages, setMessages] = useState<ChatEntry[]>([INITIAL_MESSAGE]);
-  const [question, setQuestion] = useState("");
+  const [question, setQuestion] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState('');
 
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
   const messagesRef = useRef<HTMLDivElement | null>(null);
@@ -42,7 +44,7 @@ export default function AIAssistantPage() {
   const conversationForApi = useMemo(
     () =>
       messages
-        .filter((message) => message.id !== "welcome")
+        .filter((message) => message.id !== 'welcome')
         .map(({ role, content }) => ({ role, content })),
     [messages],
   );
@@ -54,7 +56,7 @@ export default function AIAssistantPage() {
 
       container.scrollTo({
         top: container.scrollHeight,
-        behavior: "smooth",
+        behavior: 'smooth',
       });
     });
 
@@ -67,53 +69,47 @@ export default function AIAssistantPage() {
 
     const userMessage: ChatEntry = {
       id: crypto.randomUUID(),
-      role: "user",
+      role: 'user',
       content: clean,
     };
 
     setMessages((current) => [...current, userMessage]);
-    setQuestion("");
-    setError("");
+    setQuestion('');
+    setError('');
     setLoading(true);
 
     try {
       const response = await askInstitutionAI([
         ...conversationForApi,
-        { role: "user", content: clean },
+        { role: 'user', content: clean },
       ]);
 
       setMessages((current) => [
         ...current,
         {
           id: crypto.randomUUID(),
-          role: "assistant",
+          role: 'assistant',
           content: response.answer,
         },
       ]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "אירעה שגיאה בפנייה לעוזר.");
+      setError(err instanceof Error ? err.message : 'אירעה שגיאה בפנייה לעוזר.');
     } finally {
       setLoading(false);
       window.setTimeout(() => inputRef.current?.focus(), 0);
     }
   }
+
   function resetConversation() {
     setMessages([INITIAL_MESSAGE]);
-    setQuestion("");
-    setError("");
+    setQuestion('');
+    setError('');
 
     window.setTimeout(() => {
-      const chat = document.querySelector(".ai-messages");
-
-      if (chat instanceof HTMLElement) {
-        chat.scrollTop = 0;
-      }
-
+      if (messagesRef.current) messagesRef.current.scrollTop = 0;
       inputRef.current?.focus();
     }, 0);
   }
-
-
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -185,7 +181,6 @@ export default function AIAssistantPage() {
                 <RotateCcw size={16} />
                 <span>שיחה חדשה</span>
               </button>
-
             </div>
 
             <div ref={messagesRef} className="ai-messages" aria-live="polite">
@@ -193,11 +188,11 @@ export default function AIAssistantPage() {
                 <div
                   key={message.id}
                   className={`ai-message-row ${
-                    message.role === "user" ? "user" : "assistant"
+                    message.role === 'user' ? 'user' : 'assistant'
                   }`}
                 >
                   <div className="ai-avatar" aria-hidden="true">
-                    {message.role === "user" ? (
+                    {message.role === 'user' ? (
                       <UserRound size={18} />
                     ) : (
                       <Bot size={18} />
@@ -232,7 +227,7 @@ export default function AIAssistantPage() {
                 value={question}
                 onChange={(event) => setQuestion(event.target.value)}
                 onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey) {
+                  if (event.key === 'Enter' && !event.shiftKey) {
                     event.preventDefault();
                     void submitQuestion(question);
                   }

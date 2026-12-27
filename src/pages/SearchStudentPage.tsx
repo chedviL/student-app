@@ -1,18 +1,18 @@
-import { useMemo, useDeferredValue } from "react";
-import { motion } from "framer-motion";
-import { useNavigate } from "react-router-dom";
-import { Search } from "lucide-react";
-import { useStudents } from "../context/StudentsContext";
-import "./SearchStudentPage.css";
-import { normalizeText } from "../utils/searchHelpers";
-import { usePersistentState } from "../hooks/usePersistentState";
+import { useMemo, useDeferredValue } from 'react';
+import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
+import { Search } from 'lucide-react';
+import { useStudents } from '../context/StudentsContext';
+import './SearchStudentPage.css';
+import { normalizeText } from '../utils/searchHelpers';
+import { usePersistentState } from '../hooks/usePersistentState';
 
 function normalizeDigits(text: string | undefined) {
-  return (text || "").replace(/\D/g, "");
+  return (text || '').replace(/\D/g, '');
 }
 
 function splitWords(text: string | undefined) {
-  return normalizeText(text).split(" ").filter(Boolean);
+  return normalizeText(text).split(' ').filter(Boolean);
 }
 
 function startsWithAnyWord(text: string | undefined, term: string) {
@@ -44,7 +44,7 @@ const itemVariants = {
 
 export default function SearchStudentPage() {
   const { students: allStudents, loading, error } = useStudents();
-  const [query, setQuery] = usePersistentState("view:search:query", "");
+  const [query, setQuery] = usePersistentState('view:search:query', '');
   const navigate = useNavigate();
 
   const deferredQuery = useDeferredValue(query);
@@ -58,14 +58,14 @@ export default function SearchStudentPage() {
     }
 
     const textTerms = normalizedQuery
-      .split(" ")
+      .split(' ')
       .filter(Boolean)
       .filter((term) => !/^\d+$/.test(term));
 
     return allStudents.filter((student) => {
-      const firstName = student.firstName || "";
-      const lastName = student.lastName || "";
-      const passportOrId = student.passportOrId || "";
+      const firstName = student.firstName || '';
+      const lastName = student.lastName || '';
+      const passportOrId = student.passportOrId || '';
       const normalizedPassportOrId = normalizeDigits(passportOrId);
 
       if (numericQuery.length >= 2 && textTerms.length === 0) {
@@ -165,14 +165,14 @@ export default function SearchStudentPage() {
               >
                 <div className="student-row-main">
                   <h3 className="student-row-name">
-                    {student.lastName || "-"} {student.firstName || ""}
+                    {student.lastName || '-'} {student.firstName || ''}
                   </h3>
 
                   <div className="student-row-meta">
                     <span className="student-row-meta-item">
                       <span className="meta-label">מס זהות:</span>
                       <span className="meta-value meta-id">
-                        {student.passportOrId || "-"}
+                        {student.passportOrId || '-'}
                       </span>
                     </span>
 
@@ -180,7 +180,7 @@ export default function SearchStudentPage() {
 
                     <span className="student-row-meta-item">
                       <span className="meta-label">שיעור:</span>
-                      <span className="meta-value">{student.className || "-"}</span>
+                      <span className="meta-value">{student.className || '-'}</span>
                     </span>
                   </div>
                 </div>

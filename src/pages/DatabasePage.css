@@ -37,12 +37,6 @@
   line-height: 1.2;
 }
 
-.db-subtitle {
-  margin: 0;
-  font-size: 16px;
-  color: var(--text-soft);
-}
-
 /* ── Stats row ── */
 
 .db-stats-row {
@@ -86,11 +80,6 @@
   color: var(--text-soft);
 }
 
-.db-stat-sub {
-  font-size: 11px;
-  color: #b19777;
-}
-
 /* ── Toolbar ── */
 
 .db-toolbar {
@@ -110,11 +99,6 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
-}
-
-.db-filters-row {
-  padding-top: 10px;
-  border-top: 1px solid var(--border);
 }
 
 .db-search {
@@ -530,6 +514,8 @@
   width: 560px;
   max-width: 96vw;
 }
+.db-add-modal .edit-feedback { margin-bottom: 12px; }
+.db-add-modal .export-modal-footer { margin-top: 20px; }
 
 .db-add-fields {
   display: flex;
@@ -786,3 +772,13 @@
 .db-balance--debt { background: #fdeeee; color: #b3261e; }
 .db-balance--credit { background: #edf6ee; color: #2e7d32; }
 .db-balance--zero { color: #2e7d32; font-weight: 400; }
+
+/* ===== Cell contents ===== */
+
+.db-td span[dir="ltr"] { unicode-bidi: isolate; }
+.db-price { white-space: nowrap; }
+.db-row-actions { display: flex; align-items: center; gap: 4px; }
+
+.db-note { display: flex; flex-direction: column; gap: 2px; }
+.db-note-method { font-size: 12px; font-weight: 700; color: var(--text-main); }
+.db-note-text { font-size: 12px; color: #6b4c2a; }

@@ -56,7 +56,8 @@ let rerenderAll = () => {};
 const updateLocal = vi.fn((u: Student) => { students = students.map((s) => (s.id === u.id ? { ...s, ...Object.fromEntries(Object.entries(u).filter(([, v]) => v !== '' && v != null)) } : s)); rerenderAll(); });
 vi.mock('../../context/StudentsContext', () => ({ useStudents: () => ({ students, loading: false, error: '', updateLocal }) }));
 
-import EditPage, { EditForm } from '../../pages/EditPage';
+import { EditForm } from '../../components/edit/EditForm';
+import EditPage from '../../pages/EditPage';
 import PaymentsStudentsTable from '../../components/payments/PaymentsStudentsTable';
 import TuitionPage from '../../pages/TuitionPage';
 import { updateStudent, mapToRow } from '../../api/studentsApi';
@@ -64,7 +65,7 @@ import { getAllTransactions, getMonthAggregates, getStudentBalance, setAlumniCur
 import { diffStudent } from '../../utils/studentHelpers';
 import { isFreeOfCharge, normalizePrice, signedAmount } from '../../utils/tuitionRules';
 import { dbErrorMessage } from '../../utils/dbErrors';
-import { firstOfMonth } from '../../components/tuition/TuitionSection';
+import { firstOfMonth } from '../../utils/tuitionFormat';
 
 vi.mock('../../context/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 

@@ -1,12 +1,12 @@
-import { useState } from "react";
-import { GraduationCap, Loader2, CalendarClock } from "lucide-react";
-import type { Alumni, Student } from "../../types/student";
-import { graduateStudent } from "../../api/alumniApi";
-import { updateStudent } from "../../api/studentsApi";
-import { useDialog } from "../../hooks/useDialog";
-import { fmtIsoDate, graduateErrorMessage, isFutureLeavingDate, israelToday } from "../../utils/graduation";
-import { leavesAtWedding } from "../../utils/engagement";
-import "./GraduateDialog.css";
+import { useState } from 'react';
+import { GraduationCap, Loader2, CalendarClock } from 'lucide-react';
+import type { Alumni, Student } from '../../types/student';
+import { graduateStudent } from '../../api/alumniApi';
+import { updateStudent } from '../../api/studentsApi';
+import { useDialog } from '../../hooks/useDialog';
+import { fmtIsoDate, graduateErrorMessage, isFutureLeavingDate, israelToday } from '../../utils/graduation';
+import { leavesAtWedding } from '../../utils/engagement';
+import './GraduateDialog.css';
 
 /**
  * "עזב" dialog, shared by the student card and the database list.
@@ -26,12 +26,12 @@ export default function GraduateDialog({
   onMoved: (alumnus: Alumni) => void;
   onScheduled: (updated: Student) => void;
 }) {
-  const planned = student.plannedGraduationDate || "";
+  const planned = student.plannedGraduationDate || '';
   // engaged with a wedding date: the leaving date is the wedding date (DB rule v10)
   const atWedding = leavesAtWedding(student);
   const [date, setDate] = useState(planned);
-  const [busy, setBusy] = useState<"" | "save" | "cancel">("");
-  const [error, setError] = useState("");
+  const [busy, setBusy] = useState<'' | 'save' | 'cancel'>('');
+  const [error, setError] = useState('');
   const dialogRef = useDialog(() => { if (!busy) onClose(); });
 
   const today = israelToday();
@@ -40,10 +40,10 @@ export default function GraduateDialog({
   const name = `${student.lastName} ${student.firstName}`.trim();
 
   async function confirm() {
-    if (!date) { setError("יש להזין תאריך עזיבה"); return; }
-    if (atWedding && future) { setError("תאריך העזיבה הוא תאריך החתונה. כדי לשנות אותו, משנים את תאריך החתונה בכרטיס התלמיד."); return; }
-    setBusy("save");
-    setError("");
+    if (!date) { setError('יש להזין תאריך עזיבה'); return; }
+    if (atWedding && future) { setError('תאריך העזיבה הוא תאריך החתונה. כדי לשנות אותו, משנים את תאריך החתונה בכרטיס התלמיד.'); return; }
+    setBusy('save');
+    setError('');
     try {
       if (future) {
         onScheduled(await updateStudent(student.id, { plannedGraduationDate: date }));
@@ -52,25 +52,25 @@ export default function GraduateDialog({
       }
     } catch (err) {
       setError(graduateErrorMessage(err));
-      setBusy("");
+      setBusy('');
     }
   }
 
   async function cancelPlanned() {
-    setBusy("cancel");
-    setError("");
+    setBusy('cancel');
+    setError('');
     try {
-      onScheduled(await updateStudent(student.id, { plannedGraduationDate: "" }));
+      onScheduled(await updateStudent(student.id, { plannedGraduationDate: '' }));
     } catch (err) {
       setError(graduateErrorMessage(err));
-      setBusy("");
+      setBusy('');
     }
   }
 
   return (
     <div className="grad-backdrop" onClick={() => !busy && onClose()}>
       <div ref={dialogRef} aria-label="עזיבה והעברה לבוגרים" className="grad-card" onClick={(e) => e.stopPropagation()}>
-        <h3 className="grad-title">{planned ? "עזיבה מתוכננת" : "העברה לבוגרים"}</h3>
+        <h3 className="grad-title">{planned ? 'עזיבה מתוכננת' : 'העברה לבוגרים'}</h3>
         <p className="grad-name">{name}</p>
 
         {planned && (
@@ -92,12 +92,12 @@ export default function GraduateDialog({
           className="grad-date"
           type="date"
           value={date}
-          onChange={(e) => { setDate(e.target.value); setError(""); }}
+          onChange={(e) => { setDate(e.target.value); setError(''); }}
           disabled={!!busy}
         />
 
         {date && (
-          <p className={`grad-explain ${future ? "grad-explain--future" : "grad-explain--now"}`} role="status">
+          <p className={`grad-explain ${future ? 'grad-explain--future' : 'grad-explain--now'}`} role="status">
             {future ? (
               <>
                 התלמיד יישאר ברשימת התלמידים עד <b>{fmtIsoDate(date)}</b>, ובתחילת אותו יום יעבור אוטומטית לבוגרים.
@@ -106,7 +106,7 @@ export default function GraduateDialog({
             ) : (
               <>
                 התלמיד יועבר לבוגרים <b>עכשיו</b>, עם תאריך עזיבה {fmtIsoDate(date)}
-                {date === today ? " (היום)" : ""}.
+                {date === today ? ' (היום)' : ''}.
               </>
             )}
           </p>
@@ -116,20 +116,20 @@ export default function GraduateDialog({
 
         <div className="grad-actions">
           <button
-            className={`grad-btn grad-btn--primary${future ? " grad-btn--future" : ""}`}
+            className={`grad-btn grad-btn--primary${future ? ' grad-btn--future' : ''}`}
             onClick={confirm}
             disabled={!!busy || !date || unchanged || (atWedding && future)}
           >
-            {busy === "save" ? <Loader2 size={16} className="spin" /> : future ? <CalendarClock size={16} /> : <GraduationCap size={16} />}
-            {busy === "save"
-              ? (future ? "שומר..." : "מעביר...")
+            {busy === 'save' ? <Loader2 size={16} className="spin" /> : future ? <CalendarClock size={16} /> : <GraduationCap size={16} />}
+            {busy === 'save'
+              ? (future ? 'שומר...' : 'מעביר...')
               : future
-                ? (planned ? "עדכן תאריך עזיבה" : "קבע עזיבה")
-                : "העבר לבוגרים עכשיו"}
+                ? (planned ? 'עדכן תאריך עזיבה' : 'קבע עזיבה')
+                : 'העבר לבוגרים עכשיו'}
           </button>
           {planned && !atWedding && (
             <button className="grad-btn grad-btn--danger" onClick={cancelPlanned} disabled={!!busy}>
-              {busy === "cancel" ? <Loader2 size={16} className="spin" /> : null}
+              {busy === 'cancel' ? <Loader2 size={16} className="spin" /> : null}
               בטל עזיבה מתוכננת
             </button>
           )}

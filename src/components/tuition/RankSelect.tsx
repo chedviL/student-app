@@ -1,4 +1,3 @@
-import type { CSSProperties } from 'react';
 import { useStudents } from '../../context/StudentsContext';
 import { PAYMENT_METHODS } from '../../utils/tuitionRules';
 
@@ -8,13 +7,12 @@ import { PAYMENT_METHODS } from '../../utils/tuitionRules';
  * the current value is always listed, so opening the form never hides it.
  */
 export function RankSelect({
-  value, onChange, emptyLabel = '—', className, style, disabled, id,
+  value, onChange, emptyLabel = '—', className, disabled, id,
 }: {
   value: string;
   onChange: (value: string) => void;
   emptyLabel?: string;
   className?: string;
-  style?: CSSProperties;
   disabled?: boolean;
   id?: string;
 }) {
@@ -22,7 +20,7 @@ export function RankSelect({
   const inUse = students.map((s) => (s.tuitionRank ?? '').trim()).filter((r) => r && !/^\d+$/.test(r));
   const options = [...new Set([...PAYMENT_METHODS, ...inUse, ...(value ? [value] : [])])];
   return (
-    <select id={id} aria-label="אמצעי" className={className} style={style} disabled={disabled}
+    <select id={id} aria-label="אמצעי" className={className} disabled={disabled}
       value={value} onClick={(e) => e.stopPropagation()} onChange={(e) => onChange(e.target.value)}>
       <option value="">{emptyLabel}</option>
       {options.map((o) => <option key={o} value={o}>{o}</option>)}

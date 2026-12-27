@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef } from 'react';
 
 /**
  * Accessible behaviour for a modal dialog:
@@ -10,7 +10,7 @@ import { useEffect, useRef } from "react";
  * Attach the returned ref to the dialog card (not the backdrop).
  */
 const openDialogs: symbol[] = [];
-let savedBodyOverflow = "";
+let savedBodyOverflow = '';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -24,30 +24,30 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
 
   useEffect(() => {
     if (!open) return;
-    const id = Symbol("dialog");
+    const id = Symbol('dialog');
     if (openDialogs.length === 0) {
       savedBodyOverflow = document.body.style.overflow;
-      document.body.style.overflow = "hidden";
+      document.body.style.overflow = 'hidden';
     }
     openDialogs.push(id);
 
     const opener = document.activeElement as HTMLElement | null;
     const el = ref.current;
     if (el) {
-      if (!el.hasAttribute("tabindex")) el.setAttribute("tabindex", "-1");
-      if (!el.hasAttribute("role")) el.setAttribute("role", "dialog");
-      el.setAttribute("aria-modal", "true");
+      if (!el.hasAttribute('tabindex')) el.setAttribute('tabindex', '-1');
+      if (!el.hasAttribute('role')) el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-modal', 'true');
       if (!el.contains(document.activeElement)) el.focus({ preventScroll: true });
     }
 
     const onKey = (e: KeyboardEvent) => {
       if (openDialogs[openDialogs.length - 1] !== id) return;
-      if (e.key === "Escape") {
+      if (e.key === 'Escape') {
         e.preventDefault();
         closeRef.current();
         return;
       }
-      if (e.key === "Tab" && ref.current) {
+      if (e.key === 'Tab' && ref.current) {
         const items = Array.from(ref.current.querySelectorAll<HTMLElement>(FOCUSABLE)).filter(
           (n) => n.offsetParent !== null,
         );
@@ -67,10 +67,10 @@ export function useDialog<T extends HTMLElement = HTMLDivElement>(onClose: () =>
         }
       }
     };
-    document.addEventListener("keydown", onKey);
+    document.addEventListener('keydown', onKey);
 
     return () => {
-      document.removeEventListener("keydown", onKey);
+      document.removeEventListener('keydown', onKey);
       const i = openDialogs.indexOf(id);
       if (i >= 0) openDialogs.splice(i, 1);
       if (openDialogs.length === 0) document.body.style.overflow = savedBodyOverflow;

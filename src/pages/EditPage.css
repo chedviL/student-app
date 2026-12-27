@@ -273,12 +273,6 @@
   gap: 5px;
 }
 
-.edit-field-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
 .edit-label {
   font-size: 13px;
   font-weight: 700;
@@ -435,10 +429,6 @@
     padding: 22px 18px;
   }
 
-  .edit-field-row {
-    grid-template-columns: 1fr;
-  }
-
   .edit-steps {
     font-size: 12px;
   }
@@ -528,20 +518,8 @@
 }
 
 /* Two-column field grid inside form */
-.edit-fields-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.edit-field-full {
-  grid-column: 1 / -1;
-}
 
 @media (max-width: 600px) {
-  .edit-fields-grid {
-    grid-template-columns: 1fr;
-  }
   .bulk-confirm-row {
     flex-direction: column;
     align-items: stretch;
@@ -676,3 +654,17 @@
   justify-content: center;
   box-shadow: 0 2px 8px rgba(200, 134, 63, 0.3);
 }
+
+/* ===== Small adjustments inside the steps ===== */
+
+.edit-page-title-icon { display: inline; margin-left: 10px; vertical-align: middle; opacity: 0.7; }
+.edit-modes-grid.edit-modes-grid--narrow { max-width: 560px; }
+.edit-back-row { margin-bottom: 16px; text-align: center; }
+.edit-back-row .edit-back-link { margin: 0 auto; }
+.edit-student-banner.edit-student-banner--group { max-width: 760px; }
+.edit-student-banner-icon { margin-left: 6px; vertical-align: middle; }
+
+.search-toolbar.edit-toolbar { margin-bottom: 16px; }
+.search-toolbar.edit-toolbar--manual { margin-bottom: 12px; }
+.students-list.bulk-results { margin-bottom: 16px; }
+.bulk-results h3.student-row-name { font-size: 20px; }

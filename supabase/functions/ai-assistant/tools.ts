@@ -82,9 +82,10 @@ const KINDS: Record<string, string> = {
 
 const PERSON_FIELDS = {
   name: "שם משפחה ואז פרטי", first_name: "", last_name: "", id_number: "ת\"ז או דרכון", status: "תלמיד פעיל / בוגר",
-  class: "שיעור: א, ב, ג, קיבוץ, קיבוץ ב...", community: "קהילה: חסידי, ליטאי...", city: "עיר או ארץ, למשל ירושלים, ארה\"ב", street: "", email: "",
-  home_phone: "", father_phone: "", mother_phone: "", own_phone: "", contact_phone: "", contact_address: "", fax: "",
-  father_name: "", mother_name: "", father_id: "", siblings: "",
+  class: "שיעור: א, ב, ג, קיבוץ, קיבוץ ב...", community: "קהילה: חסידי, ליטאי...", city: "עיר או ארץ, למשל ירושלים, ארה\"ב", street: "",
+  parents_email: "המייל של אבא / אמא / ההורים. יש שדה אחד משותף לשניהם",
+  home_phone: "טלפון בבית", father_phone: "נייד של אבא", mother_phone: "נייד של אמא", own_phone: "טלפון של הבוגר עצמו, רק לבוגרים", contact_phone: "טלפון של איש קשר נוסף", contact_address: "כתובת של איש קשר", fax: "",
+  father_name: "שם פרטי של האב", mother_name: "שם פרטי של האם", father_id: "ת\"ז של האב", siblings: "אחים",
   birth_date: "YYYY-MM-DD", birth_month: "1-12", hebrew_birth_date: "", age: "טקסט להצגה", age_in_months: "מספר, למיון ולסינון לפי גיל (18 שנים = 216)",
   monthly_price: "מספר", price_as_written: "", payment_method: "אמצעי תשלום", currency: "ILS / USD",
   debt: "מספר, 0 אם אין חוב", credit_balance: "יתרת זכות", total_charged: "", total_paid: "",
@@ -135,7 +136,7 @@ async function load(db: Db): Promise<Data> {
       student_id: text(r.id),
       name: `${text(r.last_name)} ${text(r.first_name)}`.trim(), first_name: orNull(r.first_name), last_name: orNull(r.last_name),
       id_number: orNull(r.passport_or_id), status,
-      class: orNull(r.class_name), community: orNull(r.community), city: orNull(r.city), street: orNull(r.street), email: orNull(r.email),
+      class: orNull(r.class_name), community: orNull(r.community), city: orNull(r.city), street: orNull(r.street), parents_email: orNull(r.email),
       home_phone: orNull(r.home_phone), father_phone: orNull(r.father_phone), mother_phone: orNull(r.mother_phone),
       own_phone: orNull(r.alumni_phone), contact_phone: orNull(r.contact_phone), contact_address: orNull(r.contact_address), fax: orNull(r.fax),
       father_name: orNull(r.father_name), mother_name: orNull(r.mother_name), father_id: orNull(r.father_id), siblings: orNull(r.siblings),
@@ -330,8 +331,10 @@ async function query(db: Db, args: Args) {
 }
 
 const PHONES = ["home_phone", "father_phone", "mother_phone", "own_phone", "contact_phone"];
-/** By ID number or phone, however it is written. */
+/** By ID number, phone (however it is written) or email. */
 function byNumber(all: Rec[], value: unknown): Rec[] {
+  const email = text(value).trim().toLowerCase();
+  if (email.includes("@")) return all.filter((p) => text(p.parents_email).toLowerCase().includes(email));
   const key = idKey(value);
   if (key.length < 4 || !/\d/.test(key)) return [];
   const exact = all.filter((p) => idKey(p.id_number) === key);
@@ -360,7 +363,7 @@ async function findPerson(db: Db, args: Args) {
     const have = [...words(parent), ...words(p.last_name)];
     return wanted.length > 1 && words(parent).some((w) => wanted.includes(w)) && wanted.every((w) => have.includes(w));
   }));
-  const ofParent = children.length ? { children_of_this_parent: brief(children).people } : {};
+  const ofParent = children.length ? { others_whose_parent_has_this_name: brief(children).people } : {};
   for (const hit of [(h: string, w: string) => h === w, (h: string, w: string) => h.startsWith(w)]) {
     const found = matching(hit);
     if (found.length) return { ...brief(found), ...ofParent };
@@ -414,7 +417,7 @@ const describe = (fields: Record<string, string>) =>
 const optionalField = (description: string) => ({ type: ["string", "null"], description });
 
 export const tools = [
-  tool("find_person", "חיפוש תלמיד או בוגר לפי שם, חלק משם, תעודת זהות / דרכון, או מספר טלפון (גם של ההורים). מוצא גם לפי שם של אבא או אמא.",
+  tool("find_person", "חיפוש תלמיד או בוגר לפי שם, חלק משם, תעודת זהות / דרכון, מספר טלפון (גם של ההורים) או מייל. מוצא גם לפי שם של אבא או אמא.",
     { name: { type: "string", description: "השם או המספר בלבד" } }),
   tool("get_person", "כל מה שרשום על אדם אחד: פרטים אישיים, טלפונים, חוב, סך חיובים ותשלומים, הערות ותנועות אחרונות.",
     { person: { type: "string", description: "student_id, תעודת זהות או שם מלא" } }),

@@ -1,23 +1,23 @@
-import { useState, useEffect } from "react";
-import { NavLink, useLocation } from "react-router-dom";
-import { Search, Database, Home, Pencil, GraduationCap, CreditCard, LogOut, Gem, MessageSquareWarning, Sparkles } from "lucide-react";
-import logo from "../../assets/logo.webp";
-import { useAuth } from "../../context/AuthContext";
-import { useDialog } from "../../hooks/useDialog";
-import { getMyProfile } from "../../api/tuitionApi";
-import BillingSetupAlert from "../tuition/BillingSetupAlert";
-import "./Navbar.css";
+import { useState, useEffect } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import { Search, Database, Home, Pencil, GraduationCap, CreditCard, LogOut, Gem, MessageSquareWarning, Sparkles } from 'lucide-react';
+import logo from '../../assets/logo.webp';
+import { useAuth } from '../../context/AuthContext';
+import { useDialog } from '../../hooks/useDialog';
+import { getMyProfile } from '../../api/tuitionApi';
+import BillingSetupAlert from '../tuition/BillingSetupAlert';
+import './Navbar.css';
 
 const NAV_ITEMS = [
-  { to: "/",         label: "בית",         icon: <Home          size={16} />, end: true  },
-  { to: "/search",   label: "חיפוש",       icon: <Search        size={16} />, end: false },
-  { to: "/database", label: "מסד נתונים",  icon: <Database      size={16} />, end: false },
-  { to: "/edit",     label: "עריכה",       icon: <Pencil        size={16} />, end: false },
-  { to: "/alumni",   label: "בוגרים",      icon: <GraduationCap size={16} />, end: false },
-  { to: "/payments", label: "תשלומים",     icon: <CreditCard    size={16} />, end: false },
-  { to: "/engaged",  label: "מאורסים",      icon: <Gem           size={16} />, end: false },
-  { to: "/ai",       label: "עוזר AI",      icon: <Sparkles      size={16} />, end: false },
-  { to: "/feedback", label: "דיווח ושיפורים", icon: <MessageSquareWarning size={16} />, end: false, compact: true },
+  { to: '/',         label: 'בית',         icon: <Home          size={16} />, end: true  },
+  { to: '/search',   label: 'חיפוש',       icon: <Search        size={16} />, end: false },
+  { to: '/database', label: 'מסד נתונים',  icon: <Database      size={16} />, end: false },
+  { to: '/edit',     label: 'עריכה',       icon: <Pencil        size={16} />, end: false },
+  { to: '/alumni',   label: 'בוגרים',      icon: <GraduationCap size={16} />, end: false },
+  { to: '/payments', label: 'תשלומים',     icon: <CreditCard    size={16} />, end: false },
+  { to: '/engaged',  label: 'מאורסים',      icon: <Gem           size={16} />, end: false },
+  { to: '/ai',       label: 'עוזר AI',      icon: <Sparkles      size={16} />, end: false },
+  { to: '/feedback', label: 'דיווח ושיפורים', icon: <MessageSquareWarning size={16} />, end: false, compact: true },
 ];
 
 export default function Navbar() {
@@ -59,7 +59,7 @@ export default function Navbar() {
               <NavLink
                 to={item.to}
                 end={item.end}
-                className={({ isActive: ia }) => "navbar-link" + (item.compact ? " navbar-link-compact" : "") + (ia ? " active" : "")}
+                className={({ isActive: ia }) => 'navbar-link' + (item.compact ? ' navbar-link-compact' : '') + (ia ? ' active' : '')}
                 title={item.compact ? item.label : undefined}
               >
                 {item.icon}
@@ -82,9 +82,9 @@ export default function Navbar() {
         </div>
 
         <button
-          className={`navbar-hamburger${open ? " open" : ""}`}
+          className={`navbar-hamburger${open ? ' open' : ''}`}
           onClick={() => setOpen((o) => !o)}
-          aria-label={open ? "סגירת תפריט" : "תפריט ניווט"}
+          aria-label={open ? 'סגירת תפריט' : 'תפריט ניווט'}
           aria-expanded={open}
           aria-controls="navbar-drawer"
         >
@@ -98,7 +98,7 @@ export default function Navbar() {
       {open && (
         <div className="navbar-drawer" id="navbar-drawer" ref={drawerRef} aria-label="תפריט ניווט">
           {NAV_ITEMS.map((item) => (
-            <NavLink key={item.to} to={item.to} end={item.end} className={isActive(item.to, item.end ?? false) ? "navbar-link active" : "navbar-link"} onClick={() => setOpen(false)}>
+            <NavLink key={item.to} to={item.to} end={item.end} className={isActive(item.to, item.end ?? false) ? 'navbar-link active' : 'navbar-link'} onClick={() => setOpen(false)}>
               {item.icon}
               {item.label}
             </NavLink>

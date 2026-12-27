@@ -56,7 +56,7 @@ vi.mock('../../hooks/useStudentTuition', () => ({
   useStudentTuition: () => ({ balance: null, loading: false, refresh: vi.fn() }),
 }));
 
-import { EditForm } from '../../pages/EditPage';
+import { EditForm } from '../../components/edit/EditForm';
 import StudentCardPage from '../../pages/StudentCardPage';
 
 function inputFor(label: string): HTMLInputElement {

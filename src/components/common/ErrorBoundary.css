@@ -1,0 +1,4 @@
+.error-screen { padding: 120px 20px 40px; text-align: center; color: var(--brown-deep); direction: rtl; }
+.error-screen h2 { margin: 0 0 8px; }
+.error-screen p { margin: 0 0 18px; color: var(--text-soft); }
+.error-screen .back-button { width: auto; padding: 10px 28px; }
