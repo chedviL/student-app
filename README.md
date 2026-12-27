@@ -15,6 +15,7 @@ The interface is in Hebrew, right to left, and works on desktop and mobile.
 - **Tuition:** automatic monthly charges in shekels and dollars, manual payments, balances and full history for each student.
 - **Engagements:** Hebrew wedding dates, which also set the planned leaving date.
 - **Alumni:** students move to the alumni list immediately or on a scheduled date, together with their payment history.
+- **AI assistant:** answers questions about students, tuition and debts in plain Hebrew. Read only, with the permissions of the person asking.
 - **Alerts:** missing billing details, or a scheduled job that did not run.
 
 ## Tech stack
@@ -23,6 +24,7 @@ The interface is in Hebrew, right to left, and works on desktop and mobile.
 |---|---|
 | Frontend | React 19, TypeScript, Vite, React Router, CSS |
 | Database and login | Supabase (PostgreSQL, Auth, Realtime) |
+| AI assistant | Supabase Edge Function, OpenAI tool calling |
 | Scheduled jobs | `pg_cron` and PL/pgSQL functions |
 | Tests | Vitest, Testing Library, Playwright |
 | Hosting | Vercel |
