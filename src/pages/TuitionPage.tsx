@@ -10,6 +10,7 @@ import { useToast } from '../context/ToastContext';
 import { useGoBack } from '../hooks/useGoBack';
 import { useStudentTuition } from '../hooks/useStudentTuition';
 import type { NewManualTransaction } from '../types/tuition';
+import { findByIdOrPassport } from '../utils/studentHelpers';
 import { summarizeBalance } from '../utils/tuitionBalance';
 import '../components/tuition/Tuition.css';
 
@@ -21,8 +22,7 @@ export default function TuitionPage() {
   const toast = useToast();
   const [showForm, setShowForm] = useState(false);
 
-  // the address holds the ID number, or the internal id when there is none
-  const student = students.find((s) => !!studentId && (s.passportOrId === studentId || s.id === studentId)) ?? null;
+  const student = findByIdOrPassport(students, studentId);
   const { balance, history, loading, error, addTransaction } = useStudentTuition(student?.id ?? '');
   const { state, currency, label } = summarizeBalance(balance);
 

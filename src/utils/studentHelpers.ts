@@ -1,9 +1,15 @@
 import type { Student } from "../types/student";
 
+/** Finds the person in the page address, which holds the ID number or the internal id. */
+export function findByIdOrPassport<Person extends Student>(people: Person[], key: string | undefined): Person | null {
+  if (!key) return null;
+  return people.find((p) => (p.passportOrId && String(p.passportOrId) === key) || String(p.id) === key) ?? null;
+}
+
 /**
- * מחזיר רק את השדות ששונו בטיוטה ביחס למקור.
- * מונע שליחת ערכים ישנים (stale) של שדות שהמשתמש לא נגע בהם —
- * למשל דריסת tuition_start_date ששוחזר ב-DB אחרי שהכרטיס נפתח.
+ * Only the fields that were changed in the draft.
+ * Fields the user did not touch are never sent, so an old value on the screen
+ * cannot overwrite something that was changed in the database meanwhile.
  */
 export function diffStudent(original: Student, draft: Partial<Student>): Partial<Student> {
   const patch: Partial<Student> = {};

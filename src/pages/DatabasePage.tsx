@@ -19,7 +19,7 @@ import { useStudentRowEdit } from '../hooks/useStudentRowEdit';
 import type { Alumni, Student } from '../types/student';
 import { hebrewDateLabel } from '../utils/engagement';
 import { exportToExcel, todayStr, type ExportColDef } from '../utils/excelExport';
-import { fmtIsoDate } from '../utils/graduation';
+import { plannedLeavingMessage } from '../utils/graduation';
 import { countUnique } from '../utils/listHelpers';
 import { balanceText } from '../utils/tuitionBalance';
 import './DatabasePage.css';
@@ -57,11 +57,7 @@ export default function DatabasePage() {
   function handleScheduled(updated: Student) {
     updateLocal(updated);
     setGraduateTarget(null);
-    toast.success(
-      updated.plannedGraduationDate
-        ? `נקבעה עזיבה ל-${fmtIsoDate(updated.plannedGraduationDate)}. בתאריך הזה ${updated.lastName} ${updated.firstName} יעבור לבוגרים אוטומטית`
-        : `העזיבה המתוכננת של ${updated.lastName} ${updated.firstName} בוטלה`,
-    );
+    toast.success(plannedLeavingMessage(updated));
   }
 
   function handleExport() {
