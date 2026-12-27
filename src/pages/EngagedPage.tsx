@@ -7,6 +7,7 @@ import { updateStudent } from "../api/studentsApi";
 import { exportToExcel, todayStr } from "../utils/excelExport";
 import { fmtIsoDate, israelToday } from "../utils/graduation";
 import { daysUntil, hebrewDateLabel, hebrewMonthLabel } from "../utils/engagement";
+import { matchesWords } from "../utils/searchHelpers";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { useToast } from "../context/ToastContext";
 import { SkeletonTable } from "../components/common/Skeleton";
@@ -27,9 +28,7 @@ function whenLabel(date: string, today: string): string {
 
 /** Text that matches a student by name or ID. */
 function matches(s: Student, q: string): boolean {
-  const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const hay = `${s.lastName || ""} ${s.firstName || ""} ${s.passportOrId || ""} ${s.className || ""}`.toLowerCase();
-  return words.every((w) => hay.includes(w));
+  return matchesWords(q, [s.lastName, s.firstName, s.passportOrId, s.className]);
 }
 
 export default function EngagedPage() {
@@ -134,7 +133,7 @@ export default function EngagedPage() {
       `מאורסים_${todayStr()}.xlsx`,
     )
       .then(() => toast.success("הקובץ ירד בהצלחה"))
-      .catch(() => toast.error("הייצוא נכשל, נסה שוב"));
+      .catch(() => toast.error("הייצוא נכשל. רעננו את הדף ונסו שוב"));
   }
 
   function row(s: Student, idx: number) {

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from 'react';
 import { getAllTransactions } from '../../api/tuitionApi';
 import { CancelledTag } from './CancelledTag';
+import { matchesWords } from '../../utils/searchHelpers';
 import type { TxWithPerson } from '../../api/tuitionApi';
 import { fmtDate, txTypeLabel } from '../tuition/TuitionSection';
 import type { TransactionType } from '../../types/tuition';
@@ -65,10 +66,7 @@ export default function PaymentsTransactions({ students }: { students: Student[]
 
   const displayed = txs.filter((tx) => {
     if (!searchStudent) return true;
-    const q = searchStudent.toLowerCase();
-    const name = tx.studentName ?? '';
-    const st = studentMap.get(tx.studentId);
-    return name.toLowerCase().includes(q) || (st?.passportOrId ?? '').includes(q);
+    return matchesWords(searchStudent, [tx.studentName, studentMap.get(tx.studentId)?.passportOrId]);
   });
 
   const inp: React.CSSProperties = {

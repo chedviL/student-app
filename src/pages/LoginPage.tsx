@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { authErrorMessage } from '../utils/dbErrors';
 import logo from '../assets/logo.webp';
 
 export default function LoginPage() {
@@ -20,7 +21,7 @@ export default function LoginPage() {
     setError('');
     const err = await signIn(email.trim(), password);
     if (err) {
-      setError('אימייל או סיסמה שגויים');
+      setError(authErrorMessage(err));
       setLoading(false);
     } else {
       navigate('/', { replace: true });

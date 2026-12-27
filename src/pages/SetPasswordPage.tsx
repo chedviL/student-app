@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { authErrorMessage } from '../utils/dbErrors';
 import logo from '../assets/logo.webp';
 
 export default function SetPasswordPage() {
@@ -21,7 +22,7 @@ export default function SetPasswordPage() {
     setError('');
     const err = await updatePassword(password);
     if (err) {
-      setError(err);
+      setError(authErrorMessage(err));
       setLoading(false);
     } else {
       navigate('/', { replace: true });

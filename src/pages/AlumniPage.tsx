@@ -1,4 +1,4 @@
-import { useMemo, useState, useCallback, useRef, useEffect, useDeferredValue } from "react";
+import { useMemo, useState, useRef, useEffect, useDeferredValue } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { Users, BookOpen, MapPin, Check, X, Loader2, Pencil, Download } from "lucide-react";
@@ -10,7 +10,7 @@ import { getAllBalances } from "../api/tuitionApi";
 import type { TuitionBalance } from "../types/tuition";
 import { BALANCE_KIND_LABEL, balanceKind, balanceText, type BalanceKind } from "../utils/tuitionBalance";
 import type { Alumni } from "../types/student";
-import { toIsoDate, inDateRange } from "../utils/searchHelpers";
+import { toIsoDate, matchesWords, inDateRange } from "../utils/searchHelpers";
 import "./DatabasePage.css";
 import "./AlumniPage.css"; // after DatabasePage.css so the alumni palette wins
 import { usePersistentState } from "../hooks/usePersistentState";
@@ -149,11 +149,9 @@ function StatCard({
 function EditableCell({
   alumni,
   col,
-  onSaved,
 }: {
   alumni: Alumni;
   col: ColDef & { key: keyof Alumni };
-  onSaved: (updated: Alumni) => void;
 }) {
   const { updateLocal } = useAlumni();
   const toast = useToast();
@@ -169,7 +167,6 @@ function EditableCell({
     try {
       const saved = await updateAlumnus(alumni.id, { [col.key]: value });
       updateLocal(saved);
-      onSaved(saved);
       setEditing(false);
       toast.success("נשמר");
     } catch (err) {
@@ -252,7 +249,7 @@ function BalanceCell({ balance, price, state }: { balance: TuitionBalance | unde
 // ─── Main page ────────────────────────────────────────────────────────────────
 
 export default function AlumniPage() {
-  const { alumni: raw, loading, error } = useAlumni();
+  const { alumni: localAlumni, loading, error } = useAlumni();
   const navigate = useNavigate();
 
   const [query, setQuery] = usePersistentState("view:alumni:query", "");
@@ -286,14 +283,6 @@ export default function AlumniPage() {
     return () => { active = false; };
   }, []);
 
-  // local copy so inline edits reflect immediately
-  const [localAlumni, setLocalAlumni] = useState<Alumni[]>([]);
-  useMemo(() => setLocalAlumni(raw), [raw]);
-
-  const handleSaved = useCallback((updated: Alumni) => {
-    setLocalAlumni((prev) => prev.map((a) => (a.id === updated.id ? updated : a)));
-  }, []);
-
   // ── filter + search + sort ──
   // typing stays responsive: the heavy filtering follows the input a moment later
   const deferredQuery = useDeferredValue(query);
@@ -313,13 +302,7 @@ export default function AlumniPage() {
     if (paymentMethodFilter.size) list = list.filter((a) => paymentMethodFilter.has(a.paymentMethod || ""));
     if (graduatedFrom || graduatedTo) list = list.filter((a) => inDateRange(toIsoDate(a.graduatedAt), graduatedFrom, graduatedTo));
     if (query.trim().length >= 1) {
-      const q = query.trim().toLowerCase();
-      list = list.filter(
-        (a) =>
-          (a.lastName || "").toLowerCase().includes(q) ||
-          (a.firstName || "").toLowerCase().includes(q) ||
-          (a.passportOrId || "").includes(q)
-      );
+      list = list.filter((a) => matchesWords(query, [a.lastName, a.firstName, a.passportOrId]));
     }
     const cmp = (a: string, b: string) => a.localeCompare(b, "he", { sensitivity: "base" });
     list = [...list].sort((a, b) => {
@@ -389,7 +372,7 @@ export default function AlumniPage() {
       `רשימת_בוגרים_${todayStr()}.xlsx`,
     )
       .then(() => toast.success("הקובץ ירד בהצלחה"))
-      .catch(() => toast.error("הייצוא נכשל, נסה שוב"));
+      .catch(() => toast.error("הייצוא נכשל. רעננו את הדף ונסו שוב"));
   }
 
   return (
@@ -587,7 +570,6 @@ export default function AlumniPage() {
                               <EditableCell
                                 alumni={alumni}
                                 col={{ ...col, key: col.key }}
-                                onSaved={handleSaved}
                               />
                             )}
                           </td>

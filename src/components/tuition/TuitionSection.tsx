@@ -68,7 +68,7 @@ export function MonthRow({
   onCancel?: (id: string, reason: string) => Promise<void>;
 }) {
   const [open, setOpen] = useState(false);
-  const { transactions, loading } = useMonthTransactions(studentId, open ? billingMonth : null);
+  const { transactions, loading, error } = useMonthTransactions(studentId, open ? billingMonth : null);
   const sym = currency === 'ILS' ? '₪' : '$';
   const balColor = balanceAfterMonth < 0 ? '#c62828' : '#2e7d32';
 
@@ -101,7 +101,8 @@ export function MonthRow({
       {open && (
         <div style={{ background: '#fffdf8', borderTop: '1px solid rgba(231,212,175,0.6)', padding: '8px 14px' }}>
           {loading && <p style={{ textAlign: 'center', color: '#8b6544', fontSize: 13 }}>טוען...</p>}
-          {!loading && transactions.length === 0 && (
+          {!loading && error && <p style={{ textAlign: 'center', color: '#c62828', fontSize: 13 }}>{error}</p>}
+          {!loading && !error && transactions.length === 0 && (
             <p style={{ textAlign: 'center', color: '#8b6544', fontSize: 13 }}>אין פעולות</p>
           )}
           {!loading && transactions.map((tx) => (

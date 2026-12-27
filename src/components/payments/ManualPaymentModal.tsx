@@ -7,6 +7,7 @@ import type { TransactionType, TuitionCurrency } from '../../types/tuition';
 import { useDialog } from '../../hooks/useDialog';
 import { useToast } from '../../context/ToastContext';
 import { signedAmount } from '../../utils/tuitionRules';
+import { matchesWords } from '../../utils/searchHelpers';
 import { israelToday } from '../../utils/graduation';
 
 export default function ManualPaymentModal({
@@ -34,10 +35,7 @@ export default function ManualPaymentModal({
 
   const filteredStudents = useMemo(() => {
     if (!search) return students;
-    const q = search.toLowerCase();
-    return students.filter((s) =>
-      `${s.lastName} ${s.firstName}`.toLowerCase().includes(q) || s.passportOrId.includes(q)
-    );
+    return students.filter((s) => matchesWords(search, [s.lastName, s.firstName, s.passportOrId]));
   }, [students, search]);
 
   const selectedStudent = students.find((s) => s.id === studentId);

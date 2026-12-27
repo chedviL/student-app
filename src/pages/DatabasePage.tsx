@@ -16,7 +16,7 @@ import { hebrewDateLabel, sortByWedding } from "../utils/engagement";
 import type { Alumni, Student } from "../types/student";
 import { RankSelect } from "../components/tuition/RankSelect";
 import "./DatabasePage.css";
-import { looksLikePhone, matchesPhone, matchesEmail } from "../utils/searchHelpers";
+import { looksLikePhone, matchesPhone, matchesWords, normalizeText, matchesEmail } from "../utils/searchHelpers";
 import { usePersistentState } from "../hooks/usePersistentState";
 import { useDialog } from "../hooks/useDialog";
 import { useToast } from "../context/ToastContext";
@@ -373,28 +373,11 @@ export default function DatabasePage() {
       );
     } else if (query.trim().length >= 1) {
       // פצל לפי רווחים, הסר ריקים — כל מילה חייבת להיות תת-מחרוזת באחד מהשדות
-      const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      const fullName = (s: Student) =>
-        `${s.firstName || ""} ${s.lastName || ""}`.toLowerCase();
-      const fullNameRev = (s: Student) =>
-        `${s.lastName || ""} ${s.firstName || ""}`.toLowerCase();
-      list = list.filter((s) => {
-        const fn   = (s.firstName    || "").toLowerCase();
-        const ln   = (s.lastName     || "").toLowerCase();
-        const id   = (s.passportOrId || "").toLowerCase();
-        const full = fullName(s);
-        const fullR = fullNameRev(s);
-        // כל מילה חייבת להופיע לפחות בשדה אחד
-        return words.every(
-          (w) =>
-            fn.includes(w) ||
-            ln.includes(w) ||
-            id.includes(w) ||
-            full.includes(w) ||
-            fullR.includes(w) ||
-            matchesEmail(w, s.email)
-        );
-      });
+      const words = normalizeText(query).split(" ").filter(Boolean);
+      const rawWords = query.trim().split(/\s+/);
+      list = list.filter((s) =>
+        words.every((w) => matchesWords(w, [s.lastName, s.firstName, s.passportOrId])) ||
+        rawWords.every((w) => matchesWords(w, [s.lastName, s.firstName, s.passportOrId]) || matchesEmail(w, s.email)));
     }
     const cmp = (a: string, b: string) => a.localeCompare(b, "he", { sensitivity: "base" });
     list = [...list].sort((a, b) => {
@@ -505,7 +488,7 @@ export default function DatabasePage() {
       `רשימת_תלמידים_${todayStr()}.xlsx`,
     )
       .then(() => toast.success("הקובץ ירד בהצלחה"))
-      .catch(() => toast.error("הייצוא נכשל, נסה שוב"));
+      .catch(() => toast.error("הייצוא נכשל. רעננו את הדף ונסו שוב"));
   }
 
   return (

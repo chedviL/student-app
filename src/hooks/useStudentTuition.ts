@@ -9,6 +9,7 @@ import {
   setStudentCurrency,
   setAlumniCurrency,
 } from '../api/tuitionApi';
+import { loadErrorMessage } from '../utils/dbErrors';
 import type {
   TuitionBalance,
   TuitionMonthSummary,
@@ -35,7 +36,7 @@ export function useStudentTuition(studentId: string, isAlumni = false) {
       setBalance(bal);
       setHistory(hist);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'שגיאה בטעינת נתוני שכ"ל');
+      setError(loadErrorMessage(e));
     } finally {
       setLoading(false);
     }
@@ -81,12 +82,14 @@ export function useMonthTransactions(studentId: string, billingMonth: string | n
 
   useEffect(() => {
     if (!billingMonth) { setTransactions([]); return; }
+    let active = true; // an answer that arrives after another month was opened is dropped
     setLoading(true);
     setError('');
     getMonthTransactions(studentId, billingMonth)
-      .then(setTransactions)
-      .catch((e) => setError(e instanceof Error ? e.message : 'שגיאה'))
-      .finally(() => setLoading(false));
+      .then((list) => { if (active) setTransactions(list); })
+      .catch((e) => { if (active) setError(loadErrorMessage(e)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
   }, [studentId, billingMonth]);
 
   return { transactions, loading, error };

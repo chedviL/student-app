@@ -100,6 +100,8 @@ function mapToRow(alumni: Partial<Alumni>): Record<string, unknown> {
   put("boarding", alumni.boarding);
   put("education", alumni.education);
   put("education_type", alumni.educationType);
+  put("religion", alumni.religion);
+  put("religion_studies", alumni.religionStudies);
   put("is_engaged", alumni.isEngaged);
   put("wedding_date", alumni.weddingDate === undefined ? undefined : alumni.weddingDate || null);
 

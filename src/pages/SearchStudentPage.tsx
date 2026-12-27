@@ -4,22 +4,15 @@ import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { useStudents } from "../context/StudentsContext";
 import "./SearchStudentPage.css";
+import { normalizeText } from "../utils/searchHelpers";
 import { usePersistentState } from "../hooks/usePersistentState";
-
-function normalize(text: string | undefined) {
-  return (text || "")
-    .toLowerCase()
-    .replace(/['״׳]/g, "")
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 function normalizeDigits(text: string | undefined) {
   return (text || "").replace(/\D/g, "");
 }
 
 function splitWords(text: string | undefined) {
-  return normalize(text).split(" ").filter(Boolean);
+  return normalizeText(text).split(" ").filter(Boolean);
 }
 
 function startsWithAnyWord(text: string | undefined, term: string) {
@@ -57,7 +50,7 @@ export default function SearchStudentPage() {
   const deferredQuery = useDeferredValue(query);
   const filteredStudents = useMemo(() => {
     const query = deferredQuery;
-    const normalizedQuery = normalize(query);
+    const normalizedQuery = normalizeText(query);
     const numericQuery = normalizeDigits(query);
 
     if (normalizedQuery.length < 2 && numericQuery.length < 2) {
@@ -125,7 +118,7 @@ export default function SearchStudentPage() {
 
         {!loading &&
           !error &&
-          (normalize(query).length >= 2 || normalizeDigits(query).length >= 2) && (
+          (normalizeText(query).length >= 2 || normalizeDigits(query).length >= 2) && (
             <motion.div className="results-summary" variants={itemVariants}>
               נמצאו <span>{filteredStudents.length}</span> תוצאות
             </motion.div>
@@ -145,7 +138,7 @@ export default function SearchStudentPage() {
         {!loading &&
           !error &&
           query.trim().length > 0 &&
-          normalize(query).length < 2 &&
+          normalizeText(query).length < 2 &&
           normalizeDigits(query).length < 2 && (
             <motion.p className="search-state" variants={itemVariants}>
               הקלידי לפחות 2 תווים לחיפוש
@@ -154,7 +147,7 @@ export default function SearchStudentPage() {
 
         {!loading &&
           !error &&
-          (normalize(query).length >= 2 || normalizeDigits(query).length >= 2) &&
+          (normalizeText(query).length >= 2 || normalizeDigits(query).length >= 2) &&
           filteredStudents.length === 0 && (
             <motion.p className="search-state" variants={itemVariants}>
               לא נמצאו תוצאות
