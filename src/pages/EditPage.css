@@ -273,12 +273,6 @@
   gap: 5px;
 }
 
-.edit-field-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
 .edit-label {
   font-size: 13px;
   font-weight: 700;
@@ -435,10 +429,6 @@
     padding: 22px 18px;
   }
 
-  .edit-field-row {
-    grid-template-columns: 1fr;
-  }
-
   .edit-steps {
     font-size: 12px;
   }
@@ -528,20 +518,8 @@
 }
 
 /* Two-column field grid inside form */
-.edit-fields-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 14px;
-}
-
-.edit-field-full {
-  grid-column: 1 / -1;
-}
 
 @media (max-width: 600px) {
-  .edit-fields-grid {
-    grid-template-columns: 1fr;
-  }
   .bulk-confirm-row {
     flex-direction: column;
     align-items: stretch;

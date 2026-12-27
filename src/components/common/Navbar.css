@@ -30,7 +30,6 @@
   direction: rtl;
 }
 
-
 /* ==========================================
    Logo / brand
 ========================================== */
@@ -90,7 +89,6 @@
 
   letter-spacing: 0.05em;
 }
-
 
 /* ==========================================
    Navigation links
@@ -185,7 +183,6 @@
   opacity: 1;
 }
 
-
 /* Golden underline for active page */
 
 .navbar-link.active::after {
@@ -211,30 +208,6 @@
   box-shadow:
     0 0 6px rgba(255, 210, 80, 0.55);
 }
-
-
-/* ==========================================
-   Optional divider
-========================================== */
-
-.navbar-divider-li {
-  display: flex;
-  align-items: center;
-}
-
-.navbar-divider {
-  display: block;
-
-  width: 1px;
-  height: 22px;
-
-  margin: 0 6px;
-
-  background: rgba(247, 214, 152, 0.2);
-
-  flex-shrink: 0;
-}
-
 
 /* ==========================================
    Username
@@ -279,7 +252,6 @@
 
   opacity: 0.9;
 }
-
 
 /* ==========================================
    Mobile hamburger
@@ -350,7 +322,6 @@
     translateY(-7px)
     rotate(-45deg);
 }
-
 
 /* ==========================================
    Mobile drawer
@@ -427,7 +398,6 @@
   justify-content: flex-start;
 }
 
-
 /* ==========================================
    Page body offset
 ========================================== */
@@ -435,7 +405,6 @@
 .with-navbar {
   padding-top: 62px;
 }
-
 
 /* ==========================================
    Tablet
@@ -470,7 +439,6 @@
     font-size: 13px;
   }
 }
-
 
 /* ==========================================
    Mobile
@@ -515,7 +483,6 @@
     font-size: 11px;
   }
 }
-
 
 /* ==========================================
    Reduced motion

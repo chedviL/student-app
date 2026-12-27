@@ -124,15 +124,6 @@
   align-items: center;
 }
 
-.home-content-label {
-  margin: 0 0 24px;
-  font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: #c8863f;
-  text-transform: uppercase;
-}
-
 /* ── CARDS ── */
 .home-cards {
   display: grid;
@@ -234,8 +225,6 @@
     max-width: 720px;
   }
 }
-
-.home-content-label { display: none; }
 
 /* keep old landing-* classes working if referenced elsewhere */
 @keyframes cardFadeUp {
