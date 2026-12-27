@@ -261,6 +261,12 @@ function RowCell({
     );
   }
 
+  // ── Read-only: price with its currency; free text and a missing currency stay as written ──
+  if (col.key === "tuition" && /^\d+(\.\d+)?$/.test(original.trim())) {
+    const symbol = { ILS: "₪", USD: "$" }[student.tuitionCurrency ?? ""];
+    return <span style={{ whiteSpace: "nowrap" }}>{original.trim()}{symbol ? ` ${symbol}` : ""}</span>;
+  }
+
   // ── Read-only: gregorian date ──
   if (col.key === "gregorianDate") {
     return (
