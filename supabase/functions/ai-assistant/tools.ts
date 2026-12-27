@@ -1,8 +1,8 @@
 /**
  * The questions the assistant can put to the database. Read only.
  * Every query runs with the login of the person asking, so Row Level Security applies.
- * Phones, addresses, ID numbers and free-text notes are deliberately not read:
- * whatever a tool returns is sent to the AI provider.
+ * Whatever a tool returns is sent to the AI provider. Free-text payment notes are left
+ * out on purpose: people type payment card numbers into them.
  */
 type Row = Record<string, unknown>;
 type Result = PromiseLike<{ data: unknown; error: { message: string } | null }>;
@@ -19,8 +19,8 @@ export interface Db {
 
 const PAGE = 1000;
 const MAX_LISTED = 100;
-const STUDENT_COLUMNS =
-  "id, first_name, last_name, class_name, community, city, age, father_name, mother_name, tuition, tuition_rank, tuition_currency, tuition_start_date, is_engaged, wedding_date, planned_graduation_date";
+const SHARED_COLUMNS =
+  "id, first_name, last_name, passport_or_id, class_name, community, city, street, age, gregorian_date, hebrew_date, father_name, mother_name, home_phone, father_phone, mother_phone, email, tuition, tuition_rank, tuition_start_date, is_engaged, wedding_date";
 
 const text = (v: unknown) => String(v ?? "").trim();
 const orNull = (v: unknown) => text(v) || null;
@@ -40,26 +40,32 @@ async function readAll(db: Db, table: string, columns: string, orderBy: string):
   }
 }
 
-interface Person { row: Row; name: string; balance: number; currency: string | null }
+interface Person { row: Row; alumnus: boolean; name: string; balance: number; currency: string | null }
 
-/** Active students with their balance. The balance view also holds alumni; they are left out. */
-async function people(db: Db): Promise<Person[]> {
+/** Active students or alumni, with their balance. */
+async function people(db: Db, alumnus = false): Promise<Person[]> {
   const [students, balances] = await Promise.all([
-    readAll(db, "students", STUDENT_COLUMNS, "id"),
+    alumnus
+      ? readAll(db, "alumni", `${SHARED_COLUMNS}, alumni_phone, graduated_at`, "id")
+      : readAll(db, "students", `${SHARED_COLUMNS}, planned_graduation_date`, "id"),
     readAll(db, "tuition_balances", "student_id, currency, current_balance", "student_id"),
   ]);
   const byId = new Map(balances.map((b) => [text(b.student_id), b]));
   return students
     .map((row) => {
       const b = byId.get(text(row.id));
-      return { row, name: nameOf(row), balance: Number(b?.current_balance ?? 0), currency: orNull(b?.currency) };
+      return { row, alumnus, name: nameOf(row), balance: Number(b?.current_balance ?? 0), currency: orNull(b?.currency) };
     })
     .sort((a, b) => a.name.localeCompare(b.name, "he"));
 }
 
+const everyone = async (db: Db) => (await Promise.all([people(db), people(db, true)])).flat();
+
 const brief = (p: Person) => ({
   student_id: text(p.row.id),
+  status: p.alumnus ? "בוגר" : "תלמיד פעיל",
   name: p.name,
+  id_number: orNull(p.row.passport_or_id),
   class_name: orNull(p.row.class_name),
   city: orNull(p.row.city),
 });
@@ -75,7 +81,10 @@ const handlers: Record<string, (db: Db, args: Args) => Promise<unknown>> = {
   async search_students(db, args) {
     const wanted = words(args.name);
     if (!wanted.length) return { count: 0, students: [] };
-    const all = await people(db);
+    const all = await everyone(db);
+    const asId = (v: unknown) => text(v).replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
+    const byId = all.filter((p) => asId(p.row.passport_or_id) && asId(p.row.passport_or_id) === asId(args.name));
+    if (byId.length) return { count: byId.length, truncated: false, students: byId.map(brief) };
     const matching = (hit: (have: string, want: string) => boolean) =>
       all.filter((p) => { const have = words(p.name); return wanted.every((w) => have.some((h) => hit(h, w))); });
     const exact = matching((h, w) => h === w);
@@ -84,14 +93,22 @@ const handlers: Record<string, (db: Db, args: Args) => Promise<unknown>> = {
   },
 
   async get_student(db, args) {
-    const p = (await people(db)).find((x) => text(x.row.id) === text(args.student_id));
+    const p = (await everyone(db)).find((x) => text(x.row.id) === text(args.student_id));
     if (!p) return { found: false };
     const r = p.row;
     return {
       found: true,
       ...brief(p),
       community: orNull(r.community),
+      street: orNull(r.street),
+      email: orNull(r.email),
+      home_phone: orNull(r.home_phone),
+      father_phone: orNull(r.father_phone),
+      mother_phone: orNull(r.mother_phone),
+      ...(p.alumnus ? { own_phone: orNull(r.alumni_phone), left_on: orNull(text(r.graduated_at).slice(0, 10)) } : {}),
       age_years_and_months: orNull(r.age),
+      birth_date: orNull(r.gregorian_date),
+      hebrew_birth_date: orNull(r.hebrew_date),
       father_name: orNull(r.father_name),
       mother_name: orNull(r.mother_name),
       monthly_price: orNull(r.tuition),
@@ -137,7 +154,7 @@ const handlers: Record<string, (db: Db, args: Args) => Promise<unknown>> = {
 
   async list_students(db, args) {
     const isOneOf = (list: unknown, v: unknown) => { const l = stringList(list); return !l.length || l.includes(text(v)); };
-    let found = (await people(db)).filter((p) =>
+    let found = (await people(db, args.group === "alumni")).filter((p) =>
       isOneOf(args.classes, p.row.class_name) && isOneOf(args.communities, p.row.community) &&
       isOneOf(args.cities, p.row.city) && isOneOf(args.payment_methods, p.row.tuition_rank) &&
       (args.only_in_debt !== true || p.balance < 0) &&
@@ -158,14 +175,17 @@ const handlers: Record<string, (db: Db, args: Args) => Promise<unknown>> = {
   },
 
   async get_summary(db) {
-    const all = await people(db);
-    const inDebt = (c: string) => all.filter((p) => p.currency === c && p.balance < 0);
+    const [all, alumni] = await Promise.all([people(db), people(db, true)]);
+    const inDebt = (c: string, group = all) => group.filter((p) => p.currency === c && p.balance < 0);
     const total = (list: Person[]) => list.reduce((sum, p) => sum - p.balance, 0);
     return {
       active_students: all.length,
       engaged: all.filter((p) => p.row.is_engaged === true).length,
       in_debt_shekels: { students: inDebt("ILS").length, total: total(inDebt("ILS")) },
       in_debt_dollars: { students: inDebt("USD").length, total: total(inDebt("USD")) },
+      alumni: alumni.length,
+      alumni_in_debt_shekels: { alumni: inDebt("ILS", alumni).length, total: total(inDebt("ILS", alumni)) },
+      alumni_in_debt_dollars: { alumni: inDebt("USD", alumni).length, total: total(inDebt("USD", alumni)) },
     };
   },
 };
@@ -187,14 +207,15 @@ const list = (description: string) => ({ type: "array", items: { type: "string" 
 const studentId = { type: "string", description: "student_id כפי שחזר מכלי אחר" };
 
 export const tools = [
-  tool("search_students", "חיפוש תלמיד פעיל לפי שם או חלק משם, בכל סדר. להשתמש קודם כשניתן שם.",
-    { name: { type: "string", description: "השם בלבד, בלי מילים נוספות" } }),
-  tool("get_student", "פרטי תלמיד: שיעור, קהילה, עיר, גיל, שמות הורים, מחיר חודשי, אמצעי תשלום, אירוסין ויתרת חוב.",
+  tool("search_students", "חיפוש תלמיד פעיל או בוגר לפי שם, חלק משם או תעודת זהות / דרכון. להשתמש קודם כשניתן שם או מספר.",
+    { name: { type: "string", description: "השם או מספר הזהות בלבד, בלי מילים נוספות" } }),
+  tool("get_student", "כל הפרטים של תלמיד או בוגר: ת\"ז, טלפונים של הבית והאב והאם, כתובת, מייל, שיעור, קהילה, גיל ותאריך לידה, שמות הורים, מחיר חודשי, אמצעי תשלום, אירוסין ויתרת חוב.",
     { student_id: studentId }),
   tool("get_student_payments", "24 החיובים והתשלומים האחרונים של תלמיד.", { student_id: studentId }),
-  tool("list_values", "הערכים הרשומים בשדה מסוים ומספר התלמידים בכל ערך.",
+  tool("list_values", "הערכים הרשומים בשדה מסוים אצל תלמידים פעילים, ומספר התלמידים בכל ערך.",
     { field: { type: "string", enum: ["class_name", "community", "city", "tuition_rank"] } }),
-  tool("list_students", "רשימת תלמידים פעילים ומספרם לפי סינון. רשימה ריקה = בלי סינון בשדה הזה.", {
+  tool("list_students", "רשימת תלמידים פעילים או בוגרים ומספרם לפי סינון, עם ת\"ז. רשימה ריקה = בלי סינון בשדה הזה.", {
+    group: { type: "string", enum: ["active", "alumni"], description: "active אלא אם שאלו על בוגרים" },
     classes: list("שיעורים, בדיוק כפי שחזרו מ-list_values"),
     communities: list("קהילות, בדיוק כפי שחזרו מ-list_values"),
     cities: list("ערים, בדיוק כפי שחזרו מ-list_values"),
@@ -202,5 +223,5 @@ export const tools = [
     only_in_debt: { type: "boolean", description: "רק תלמידים בחוב, מהחוב הגבוה לנמוך" },
     only_engaged: { type: "boolean", description: "רק מאורסים" },
   }),
-  tool("get_summary", "מספרים כוללים: תלמידים פעילים, מאורסים, מספר בעלי החוב וסך החוב בשקלים ובדולרים."),
+  tool("get_summary", "מספרים כוללים, לתלמידים פעילים ולבוגרים בנפרד: כמה הם, כמה מאורסים, מספר בעלי החוב וסך החוב בשקלים ובדולרים."),
 ];

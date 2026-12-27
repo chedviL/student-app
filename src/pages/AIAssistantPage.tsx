@@ -27,7 +27,7 @@ const STARTER_ACTIONS = [
 const INITIAL_MESSAGE: ChatEntry = {
   id: "welcome",
   role: "assistant",
-  content: "שלום. אפשר לשאול על תלמידים, שיעורים, תשלומים וחובות.",
+  content: "שלום. אפשר לשאול על תלמידים, בוגרים, פרטי קשר, תשלומים וחובות.",
 };
 
 export default function AIAssistantPage() {
