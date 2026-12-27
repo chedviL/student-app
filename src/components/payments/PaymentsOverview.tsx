@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
-import { getAllBalances, getRecentTransactions, summariseBalances, type TxWithPerson } from '../../api/tuitionApi';
+import type { TxWithPerson } from '../../api/transactionNames';
+import { getAllBalances, getRecentTransactions, summariseBalances } from '../../api/tuitionApi';
 import type { Student } from '../../types/student';
 import type { TuitionBalance } from '../../types/tuition';
 import { isFreeOfCharge } from '../../utils/tuitionRules';

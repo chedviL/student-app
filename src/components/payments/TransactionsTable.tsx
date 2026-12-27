@@ -1,4 +1,4 @@
-import type { TxWithPerson } from '../../api/tuitionApi';
+import type { TxWithPerson } from '../../api/transactionNames';
 import { currencySymbol, fmtDate, signedMoney, txTypeLabel } from '../../utils/tuitionFormat';
 import './Payments.css';
 

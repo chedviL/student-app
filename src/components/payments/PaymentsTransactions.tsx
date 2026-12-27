@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import { getAllTransactions, type TxWithPerson } from '../../api/tuitionApi';
+import type { TxWithPerson } from '../../api/transactionNames';
+import { getAllTransactions } from '../../api/tuitionApi';
 import type { Student } from '../../types/student';
 import type { TransactionType } from '../../types/tuition';
 import { matchesWords } from '../../utils/searchHelpers';

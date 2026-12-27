@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Ban, Check, Loader2, Pencil } from 'lucide-react';
-import type { TxWithAuditNames } from '../../api/tuitionApi';
+import type { TxWithAuditNames } from '../../api/transactionNames';
 import type { ManualTransactionEdit, TransactionType, TuitionCurrency } from '../../types/tuition';
 import { firstOfMonth, fmtAmount, fmtDate, txTypeLabel } from '../../utils/tuitionFormat';
 import { signedAmount } from '../../utils/tuitionRules';

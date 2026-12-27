@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
-import { getAllTransactions, getMonthAggregates, type TxWithPerson } from '../../api/tuitionApi';
+import type { TxWithPerson } from '../../api/transactionNames';
+import { getAllTransactions, getMonthAggregates } from '../../api/tuitionApi';
 import type { MonthAggregate } from '../../types/tuition';
 import { fmtMonthLabel } from '../../utils/tuitionFormat';
 import { TransactionsTable } from './TransactionsTable';

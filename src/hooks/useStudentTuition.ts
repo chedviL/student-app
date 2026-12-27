@@ -8,8 +8,8 @@ import {
   cancelTransaction,
   setStudentCurrency,
   setAlumniCurrency,
-  type TxWithAuditNames,
 } from '../api/tuitionApi';
+import type { TxWithAuditNames } from '../api/transactionNames';
 import { loadErrorMessage } from '../utils/dbErrors';
 import type {
   TuitionBalance,

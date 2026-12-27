@@ -1,5 +1,7 @@
 import { supabase } from '../lib/supabaseClient';
 import { assertCurrencyChangeSafe } from './currencyGuard';
+import { fetchAllRows } from './fetchAllRows';
+import { addNames, addUserNames, type TxWithAuditNames, type TxWithPerson } from './transactionNames';
 import type {
   TuitionTransaction,
   TuitionBalance,
@@ -53,24 +55,6 @@ function mapMonthSummary(row: Record<string, unknown>): TuitionMonthSummary {
   };
 }
 
-/**
- * The API returns at most 1000 rows per request and drops the rest without an
- * error, so anything that can grow past that is read page by page.
- * `page` must sort by a unique key, otherwise rows can repeat or go missing.
- */
-const PAGE_SIZE = 1000;
-export async function fetchAllRows(
-  page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>
-): Promise<Record<string, unknown>[]> {
-  const all: Record<string, unknown>[] = [];
-  for (let from = 0; ; from += PAGE_SIZE) {
-    const { data, error } = await page(from, from + PAGE_SIZE - 1);
-    if (error) throw new Error(error.message);
-    all.push(...((data ?? []) as Record<string, unknown>[]));
-    if ((data ?? []).length < PAGE_SIZE) return all;
-  }
-}
-
 // ── public API ───────────────────────────────────────────────────────────────
 
 /** Current balance for a single student */
@@ -114,7 +98,7 @@ export async function getMonthTransactions(
 
   if (error) throw new Error(error.message);
   const rows = (data ?? []).map((r) => mapTransaction(r as Record<string, unknown>));
-  return enrichTransactionsWithUserNames(rows);
+  return addUserNames(rows);
 }
 
 /** Add a manual transaction — goes through RPC to set created_by server-side */
@@ -131,7 +115,7 @@ export async function addManualTransaction(tx: NewManualTransaction): Promise<Tx
 
   if (error) throw new Error(error.message);
   const mapped = mapTransaction(data as Record<string, unknown>);
-  const [enriched] = await enrichTransactionsWithUserNames([mapped]);
+  const [enriched] = await addUserNames([mapped]);
   return enriched;
 }
 
@@ -151,7 +135,7 @@ export async function updateManualTransaction(
 
   if (error) throw new Error(error.message);
   const mapped = mapTransaction(data as Record<string, unknown>);
-  const [enriched] = await enrichTransactionsWithUserNames([mapped]);
+  const [enriched] = await addUserNames([mapped]);
   return enriched;
 }
 
@@ -164,7 +148,7 @@ export async function cancelTransaction(id: string, reason: string): Promise<TxW
 
   if (error) throw new Error(error.message);
   const mapped = mapTransaction(data as Record<string, unknown>);
-  const [enriched] = await enrichTransactionsWithUserNames([mapped]);
+  const [enriched] = await addUserNames([mapped]);
   return enriched;
 }
 
@@ -192,105 +176,6 @@ export function summariseBalances(balances: TuitionBalance[]): AllBalancesSummar
   return { debtors, ok, noCurrency, debtILS, debtUSD };
 }
 
-// ── shared helper: resolve names for a list of student_ids ──────────────────
-// Fetches from students first, then alumni for any unresolved ids.
-// Returns a Map<id, { name, isAlumni }> — zero N+1 queries.
-async function resolveNames(
-  ids: string[]
-): Promise<Map<string, { name: string; isAlumni: boolean }>> {
-  const unique = [...new Set(ids)];
-  if (unique.length === 0) return new Map();
-
-  const result = new Map<string, { name: string; isAlumni: boolean }>();
-
-  // in chunks: hundreds of ids in one request make the address too long
-  const chunks: string[][] = [];
-  for (let i = 0; i < unique.length; i += 100) chunks.push(unique.slice(i, i + 100));
-  const load = async (table: 'students' | 'alumni') => {
-    const res = await Promise.all(chunks.map((ids) => supabase.from(table).select('id, first_name, last_name').in('id', ids)));
-    const failed = res.find((r) => r.error);
-    if (failed?.error) throw new Error(failed.error.message);
-    return res.flatMap((r) => r.data ?? []);
-  };
-  const [studentRows, alumniRows] = await Promise.all([load('students'), load('alumni')]);
-
-  for (const r of studentRows) {
-    const row = r as { id: string; first_name: string; last_name: string };
-    result.set(row.id, { name: `${row.last_name} ${row.first_name}`, isAlumni: false });
-  }
-  // alumni fills in any ids not found in students
-  for (const r of alumniRows) {
-    const row = r as { id: string; first_name: string; last_name: string };
-    if (!result.has(row.id)) {
-      result.set(row.id, { name: `${row.last_name} ${row.first_name}`, isAlumni: true });
-    }
-  }
-
-  return result;
-}
-
-/** Resolve display names for a list of user UUIDs (created_by / cancelled_by).
- *  Uses profiles table — only id + display_name columns are readable. */
-export async function resolveUserProfiles(
-  ids: string[]
-): Promise<Map<string, string>> {
-  const unique = [...new Set(ids.filter(Boolean))];
-  if (unique.length === 0) return new Map();
-
-  const { data, error } = await supabase
-    .from('profiles')
-    .select('id, display_name')
-    .in('id', unique);
-
-  if (error) {
-    // Non-fatal — audit display degrades gracefully
-    console.warn('resolveUserProfiles:', error.message);
-    return new Map();
-  }
-
-  const map = new Map<string, string>();
-  for (const row of (data ?? [])) {
-    const r = row as { id: string; display_name: string };
-    map.set(r.id, r.display_name || r.id);
-  }
-  return map;
-}
-
-
-export type TxWithAuditNames = TuitionTransaction & {
-  createdByName?: string;
-  cancelledByName?: string;
-};
-
-export type TxWithPerson = TxWithAuditNames & {
-  studentName?: string;
-  isAlumni?: boolean;
-};
-
-async function enrichTransactionsWithUserNames(
-  transactions: TuitionTransaction[]
-): Promise<TxWithAuditNames[]> {
-  const userIds = transactions.flatMap((tx) =>
-    [tx.createdBy, tx.cancelledBy].filter((id): id is string => Boolean(id))
-  );
-
-  const profiles = await resolveUserProfiles(userIds);
-
-  return transactions.map((tx) => ({
-    ...tx,
-    createdByName:
-      tx.source === 'automatic'
-        ? 'מערכת אוטומטית'
-        : tx.createdBy
-          ? (profiles.get(tx.createdBy) ?? 'משתמש לא מזוהה')
-          : '—',
-    cancelledByName:
-      tx.cancelledBy
-        ? (profiles.get(tx.cancelledBy) ?? 'משתמש לא מזוהה')
-        : undefined,
-  }));
-}
-
 /** Recent transactions across all students + alumni */
 export async function getRecentTransactions(limit = 20): Promise<TxWithPerson[]> {
   const { data, error } = await supabase
@@ -302,18 +187,7 @@ export async function getRecentTransactions(limit = 20): Promise<TxWithPerson[]>
   if (error) throw new Error(error.message);
 
   const rows = (data ?? []).map((r) => mapTransaction(r as Record<string, unknown>));
-  const [withAuditNames, names] = await Promise.all([
-    enrichTransactionsWithUserNames(rows),
-    resolveNames(rows.map((r) => r.studentId)),
-  ]);
-
-  return withAuditNames.map((tx) => ({
-    ...tx,
-    ...(names.get(tx.studentId) && {
-      studentName: names.get(tx.studentId)!.name,
-      isAlumni: names.get(tx.studentId)!.isAlumni,
-    }),
-  }));
+  return addNames(rows);
 }
 
 /** All transactions with student/alumni name, optional filters */
@@ -339,18 +213,7 @@ export async function getAllTransactions(opts?: {
     return q.range(from, to);
   };
   const rows = (await fetchAllRows(page)).map(mapTransaction);
-  const [withAuditNames, names] = await Promise.all([
-    enrichTransactionsWithUserNames(rows),
-    resolveNames(rows.map((r) => r.studentId)),
-  ]);
-
-  return withAuditNames.map((tx) => ({
-    ...tx,
-    ...(names.get(tx.studentId) && {
-      studentName: names.get(tx.studentId)!.name,
-      isAlumni: names.get(tx.studentId)!.isAlumni,
-    }),
-  }));
+  return addNames(rows);
 }
 
 /** Month aggregates from tuition_monthly_history grouped by billing_month.
