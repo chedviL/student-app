@@ -2,10 +2,11 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { passwordChosen } from '../utils/passwordLink';
 import { authErrorMessage } from '../utils/dbErrors';
 import logo from '../assets/logo.webp';
 
-export default function SetPasswordPage() {
+export default function SetPasswordPage({ onDone }: { onDone?: () => void }) {
   const { updatePassword } = useAuth();
   const navigate = useNavigate();
 
@@ -25,6 +26,8 @@ export default function SetPasswordPage() {
       setError(authErrorMessage(err));
       setLoading(false);
     } else {
+      passwordChosen();
+      onDone?.();
       navigate('/', { replace: true });
     }
   }
