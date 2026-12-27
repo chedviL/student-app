@@ -15,6 +15,9 @@ import { EngagementChip } from "../components/students/Engagement";
 import { hebrewDateLabel, sortByWedding } from "../utils/engagement";
 import type { Alumni, Student } from "../types/student";
 import { RankSelect } from "../components/tuition/RankSelect";
+import { getAllBalances } from "../api/tuitionApi";
+import type { TuitionBalance } from "../types/tuition";
+import { balanceKind, balanceText } from "../utils/tuitionBalance";
 import "./DatabasePage.css";
 import { looksLikePhone, matchesPhone, matchesWords, normalizeText, matchesEmail } from "../utils/searchHelpers";
 import { usePersistentState } from "../hooks/usePersistentState";
@@ -27,7 +30,8 @@ import { SkeletonTable } from "../components/common/Skeleton";
 // ─── Column definitions ───────────────────────────────────────────────────────
 
 type ColDef = {
-  key: keyof Student;
+  // "balance" is computed from the tuition transactions, not a field of the student
+  key: keyof Student | "balance";
   label: string;
   width?: number;
   dir?: "ltr";
@@ -38,6 +42,7 @@ const COLUMNS: ColDef[] = [
   { key: "lastName",      label: "משפחה",       width: 110, editable: true },
   { key: "firstName",     label: "שם",           width: 90,  editable: true },
   { key: "className",     label: "שיעור",        width: 80,  editable: true },
+  { key: "balance",       label: 'מצב שכ"ל',     width: 120 },
   { key: "passportOrId",  label: 'ת"ז',          width: 110, dir: "ltr" },
   { key: "age",           label: "גיל",          width: 56,  editable: true },
   { key: "community",     label: "קהילה",        width: 100, editable: true },
@@ -59,6 +64,25 @@ const COLUMNS: ColDef[] = [
   { key: "hebrewDate",    label: "תאריך עברי",   width: 110, editable: true },
   { key: "gregorianDate", label: "תאריך לועזי",  width: 110, editable: true },
 ];
+
+// ─── Tuition state badge (same states and colors as the button in the student card) ──
+
+type Balances = Map<string, TuitionBalance> | "loading" | "error";
+
+// like the card, a 0 balance is shown as 0 also when no price is set yet
+const BALANCE_PRICE = "0";
+const studentBalanceText = (b: TuitionBalance | undefined) => balanceText(b, BALANCE_PRICE);
+
+function BalanceBadge({ studentId, balances }: { studentId: string; balances: Balances }) {
+  if (balances === "loading") return <span>...</span>;
+  if (balances === "error") return <span title="היתרה לא נטענה">לא נטען</span>;
+  const balance = balances.get(studentId);
+  return (
+    <span className={`db-balance db-balance--${balanceKind(balance, BALANCE_PRICE)}`}>
+      {studentBalanceText(balance)}
+    </span>
+  );
+}
 
 // ─── Filter components (same pattern as SortedListsPage) ─────────────────────
 
@@ -168,7 +192,7 @@ function RowCell({
   onEmailCopy,
 }: {
   student: Student;
-  col: ColDef;
+  col: ColDef & { key: keyof Student };
   editing: boolean;
   draft: Partial<Student>;
   onDraftChange: (key: keyof Student, value: string) => void;
@@ -290,6 +314,18 @@ export default function DatabasePage() {
   const [rowDraft, setRowDraft] = useState<Partial<Student>>({});
   const [rowBase, setRowBase] = useState<Student | null>(null); // the values the edit started from
   const [rowSaving, setRowSaving] = useState(false);
+
+  // ── Tuition balance per student; never shown as 0 before it is loaded ──
+  const [balances, setBalances] = useState<Balances>("loading");
+  useEffect(() => {
+    if (loading) return;
+    let active = true;
+    getAllBalances()
+      .then((list) => { if (active) setBalances(new Map(list.map((b) => [b.studentId, b]))); })
+      .catch(() => { if (active) setBalances("error"); });
+    return () => { active = false; };
+    // raw: also after a student is added or changed
+  }, [loading, raw]);
 
   // ── Email copy state ──
   const [copiedEmailId, setCopiedEmailId] = useState<string | null>(null);
@@ -472,13 +508,16 @@ export default function DatabasePage() {
             : c.key === 'tuition' ? 'number'
             : undefined,
       }));
-    let rows = displayed as unknown as Record<string, unknown>[];
+    const withBalance = displayed.map((s) => ({
+      ...s, balance: balances instanceof Map ? studentBalanceText(balances.get(s.id)) : "",
+    }));
+    let rows = withBalance as unknown as Record<string, unknown>[];
     if (hasEngagement && engagedOnly) {
       exportCols.push(
         { key: "weddingDate", label: "תאריך חתונה", type: "date" },
         { key: "weddingHebrew", label: "תאריך חתונה עברי" },
       );
-      rows = displayed.map((s) => ({ ...s, weddingHebrew: hebrewDateLabel(s.weddingDate) }));
+      rows = withBalance.map((s) => ({ ...s, weddingHebrew: hebrewDateLabel(s.weddingDate) }));
     }
     setShowExportModal(false);
     exportToExcel(
@@ -798,15 +837,19 @@ export default function DatabasePage() {
                           {COLUMNS.map((col) => (
                             <Fragment key={col.key}>
                             <td className="db-td">
+                              {col.key === "balance" ? (
+                                <BalanceBadge studentId={student.id} balances={balances} />
+                              ) : (
                               <RowCell
                                 student={student}
-                                col={col}
+                                col={{ ...col, key: col.key }}
                                 editing={isEditing}
                                 draft={rowDraft}
                                 onDraftChange={handleDraftChange}
                                 emailCopied={copiedEmailId === student.id}
                                 onEmailCopy={(val) => copyEmail(val, student.id)}
                               />
+                              )}
                             </td>
                             {col.key === "age" && hasEngagement && (
                               <td className="db-td db-td-wedding"><EngagementChip student={student} /></td>
