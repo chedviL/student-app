@@ -9,7 +9,9 @@ import {
   ShieldCheck,
   Sparkles,
   UserRound,
-  WalletCards, RotateCcw } from "lucide-react";
+  WalletCards,
+  RotateCcw,
+} from "lucide-react";
 import { askInstitutionAI, type AIChatMessage } from "../api/aiApi";
 import "./AIAssistantPage.css";
 
@@ -97,23 +99,17 @@ export default function AIAssistantPage() {
       window.setTimeout(() => inputRef.current?.focus(), 0);
     }
   }
+
   function resetConversation() {
     setMessages([INITIAL_MESSAGE]);
     setQuestion("");
     setError("");
 
     window.setTimeout(() => {
-      const chat = document.querySelector(".ai-messages");
-
-      if (chat instanceof HTMLElement) {
-        chat.scrollTop = 0;
-      }
-
+      if (messagesRef.current) messagesRef.current.scrollTop = 0;
       inputRef.current?.focus();
     }, 0);
   }
-
-
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -185,7 +181,6 @@ export default function AIAssistantPage() {
                 <RotateCcw size={16} />
                 <span>שיחה חדשה</span>
               </button>
-
             </div>
 
             <div ref={messagesRef} className="ai-messages" aria-live="polite">
