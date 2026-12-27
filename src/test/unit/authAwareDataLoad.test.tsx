@@ -20,8 +20,10 @@ const getAlumni = vi.fn();
 vi.mock('../../api/studentsApi', () => ({ getStudents: () => getStudents() }));
 vi.mock('../../api/alumniApi', () => ({ getAlumni: () => getAlumni() }));
 
-import { StudentsProvider, useStudents } from '../../context/StudentsContext';
-import { AlumniProvider, useAlumni } from '../../context/AlumniContext';
+import { useStudents } from '../../context/StudentsContext';
+import { StudentsProvider } from '../../context/StudentsProvider';
+import { useAlumni } from '../../context/AlumniContext';
+import { AlumniProvider } from '../../context/AlumniProvider';
 
 function StudentsProbe() {
   const { students } = useStudents();

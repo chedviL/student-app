@@ -1,17 +1,11 @@
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { CheckCircle2, AlertCircle, X } from "lucide-react";
-import "./Toast.css";
+import { ToastContext, type ToastApi } from "./ToastContext";
+import "./ToastProvider.css";
 
 type ToastKind = "success" | "error";
 interface ToastItem { id: number; kind: ToastKind; text: string }
-
-interface ToastApi {
-  success: (text: string) => void;
-  error: (text: string) => void;
-}
-
-const ToastContext = createContext<ToastApi | null>(null);
 
 /** One consistent "saved ✓ / failed ✗" notice at the bottom of the screen. */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -60,12 +54,4 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       </div>
     </ToastContext.Provider>
   );
-}
-
-const noop: ToastApi = { success: () => {}, error: () => {} };
-
-// eslint-disable-next-line react-refresh/only-export-components -- hook lives next to its provider, like the other contexts
-export function useToast(): ToastApi {
-  // Fallback keeps components usable in isolation (e.g. unit tests without the provider)
-  return useContext(ToastContext) ?? noop;
 }

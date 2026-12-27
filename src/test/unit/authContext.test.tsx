@@ -1,5 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, act } from '@testing-library/react';
+import { render, renderHook, screen, act } from '@testing-library/react';
 
 vi.mock('../../lib/supabaseClient', () => ({
   supabase: {
@@ -12,11 +12,21 @@ vi.mock('../../lib/supabaseClient', () => ({
   },
 }));
 
-import { AuthProvider, useAuth } from '../../context/AuthContext';
+import type { AuthChangeEvent, Session } from '@supabase/supabase-js';
+import { useAuth } from '../../context/AuthContext';
+import { AuthProvider } from '../../context/AuthProvider';
 import { supabase } from '../../lib/supabaseClient';
 
 const mockOnAuthStateChange = vi.mocked(supabase.auth.onAuthStateChange);
 const mockSignInWithPassword = vi.mocked(supabase.auth.signInWithPassword);
+
+type AuthCallback = (event: AuthChangeEvent, session: Session | null) => void | Promise<void>;
+type SignInResult = Awaited<ReturnType<typeof supabase.auth.signInWithPassword>>;
+
+// only the parts of the Supabase answers that AuthProvider reads
+const subscription = { data: { subscription: { unsubscribe: vi.fn() } } } as unknown as
+  ReturnType<typeof supabase.auth.onAuthStateChange>;
+const signInResult = (error: { message: string } | null) => ({ error }) as unknown as SignInResult;
 
 function TestConsumer() {
   const { user, session, loading } = useAuth();
@@ -33,16 +43,16 @@ describe('AuthContext', () => {
   beforeEach(() => { vi.clearAllMocks(); });
 
   it('starts in loading state', () => {
-    mockOnAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } } as any);
+    mockOnAuthStateChange.mockReturnValue(subscription);
     render(<AuthProvider><TestConsumer /></AuthProvider>);
     expect(screen.getByTestId('loading').textContent).toBe('true');
   });
 
   it('sets loading=false after auth state resolves with no session', async () => {
-    let callback: (event: string, session: null) => void = () => {};
-    mockOnAuthStateChange.mockImplementation((cb: any) => {
+    let callback: AuthCallback = () => {};
+    mockOnAuthStateChange.mockImplementation((cb) => {
       callback = cb;
-      return { data: { subscription: { unsubscribe: vi.fn() } } } as any;
+      return subscription;
     });
     render(<AuthProvider><TestConsumer /></AuthProvider>);
     await act(async () => { callback('SIGNED_OUT', null); });
@@ -51,11 +61,11 @@ describe('AuthContext', () => {
   });
 
   it('sets session when auth state resolves with session', async () => {
-    const fakeSession = { user: { email: 'test@test.com' } };
-    let callback: (event: string, session: any) => void = () => {};
-    mockOnAuthStateChange.mockImplementation((cb: any) => {
+    const fakeSession = { user: { email: 'test@test.com' } } as unknown as Session;
+    let callback: AuthCallback = () => {};
+    mockOnAuthStateChange.mockImplementation((cb) => {
       callback = cb;
-      return { data: { subscription: { unsubscribe: vi.fn() } } } as any;
+      return subscription;
     });
     render(<AuthProvider><TestConsumer /></AuthProvider>);
     await act(async () => { callback('SIGNED_IN', fakeSession); });
@@ -64,34 +74,28 @@ describe('AuthContext', () => {
   });
 
   it('signIn calls supabase.auth.signInWithPassword', async () => {
-    mockOnAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } } as any);
-    mockSignInWithPassword.mockResolvedValue({ error: null } as any);
-    let signIn!: (e: string, p: string) => Promise<string | null>;
-    function Capture() { const auth = useAuth(); signIn = auth.signIn; return null; }
-    render(<AuthProvider><Capture /></AuthProvider>);
-    await act(async () => { await signIn('a@b.com', 'pass'); });
+    mockOnAuthStateChange.mockReturnValue(subscription);
+    mockSignInWithPassword.mockResolvedValue(signInResult(null));
+    const { result: auth } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await act(async () => { await auth.current.signIn('a@b.com', 'pass'); });
     expect(mockSignInWithPassword).toHaveBeenCalledWith({ email: 'a@b.com', password: 'pass' });
   });
 
   it('signIn returns error message on failure', async () => {
-    mockOnAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } } as any);
-    mockSignInWithPassword.mockResolvedValue({ error: { message: 'Invalid credentials' } } as any);
-    let signIn!: (e: string, p: string) => Promise<string | null>;
-    function Capture() { const auth = useAuth(); signIn = auth.signIn; return null; }
-    render(<AuthProvider><Capture /></AuthProvider>);
+    mockOnAuthStateChange.mockReturnValue(subscription);
+    mockSignInWithPassword.mockResolvedValue(signInResult({ message: 'Invalid credentials' }));
+    const { result: auth } = renderHook(() => useAuth(), { wrapper: AuthProvider });
     let result!: string | null;
-    await act(async () => { result = await signIn('a@b.com', 'wrong'); });
+    await act(async () => { result = await auth.current.signIn('a@b.com', 'wrong'); });
     expect(result).toBe('Invalid credentials');
   });
 
   it('signIn returns null on success', async () => {
-    mockOnAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } } as any);
-    mockSignInWithPassword.mockResolvedValue({ error: null } as any);
-    let signIn!: (e: string, p: string) => Promise<string | null>;
-    function Capture() { const auth = useAuth(); signIn = auth.signIn; return null; }
-    render(<AuthProvider><Capture /></AuthProvider>);
+    mockOnAuthStateChange.mockReturnValue(subscription);
+    mockSignInWithPassword.mockResolvedValue(signInResult(null));
+    const { result: auth } = renderHook(() => useAuth(), { wrapper: AuthProvider });
     let result!: string | null;
-    await act(async () => { result = await signIn('a@b.com', 'pass'); });
+    await act(async () => { result = await auth.current.signIn('a@b.com', 'pass'); });
     expect(result).toBeNull();
   });
 

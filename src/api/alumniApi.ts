@@ -6,7 +6,7 @@ function s(value: unknown): string {
   return value == null ? "" : String(value);
 }
 
-function mapRow(row: Record<string, unknown>): Alumni {
+export function mapRow(row: Record<string, unknown>): Alumni {
   return {
     id: s(row.id),
     firstName: s(row.first_name),

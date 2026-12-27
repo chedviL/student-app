@@ -1,9 +1,9 @@
 import { MotionConfig } from "framer-motion";
 import AppRouter from "./router/AppRouter";
-import { StudentsProvider } from "./context/StudentsContext";
-import { AlumniProvider } from "./context/AlumniContext";
-import { AuthProvider } from "./context/AuthContext";
-import { ToastProvider } from "./context/ToastContext";
+import { StudentsProvider } from "./context/StudentsProvider";
+import { AlumniProvider } from "./context/AlumniProvider";
+import { AuthProvider } from "./context/AuthProvider";
+import { ToastProvider } from "./context/ToastProvider";
 
 function App() {
   return (
