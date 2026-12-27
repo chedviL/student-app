@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { runTool, tools, type Db } from '../../../supabase/functions/ai-assistant/tools.ts';
+import { ageInMonths, runTool, tools, type Db } from '../../../supabase/functions/ai-assistant/tools.ts';
 import { systemPrompt } from '../../../supabase/functions/ai-assistant/prompt.ts';
 
 type Row = Record<string, unknown>;
@@ -39,7 +39,7 @@ function fakeDb(tables = TABLES, fail = false): Db {
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const run = (name: string, args: Row = {}, db = fakeDb()) => runTool(db, name, args) as Promise<any>;
-const NO_FILTER = { group: 'active', classes: [], communities: [], cities: [], payment_methods: [], only_in_debt: false, only_engaged: false };
+const NO_FILTER = { group: 'active', classes: [], communities: [], cities: [], payment_methods: [], only_in_debt: false, only_engaged: false, sort_by: 'name' };
 const ids = (r: { students: Row[] }) => r.students.map((s) => s.student_id);
 
 describe('AI assistant tools', () => {
@@ -72,6 +72,22 @@ describe('AI assistant tools', () => {
     expect(ids(debts)).toEqual(['2', '1', '3']);
     expect(ids(await run('list_students', { ...NO_FILTER, classes: ['א'], cities: ['אלעד'] }))).toEqual(['1', '4']);
     expect((await run('list_students', { ...NO_FILTER, only_engaged: true })).students[0].wedding_date).toBe('2027-01-23');
+  });
+  it('sorts by age: exact birth date first, stored age when there is none, unknown last', async () => {
+    const at = new Date(2026, 11, 27);
+    expect(ageInMonths({ gregorian_date: '28/12/2006', age: '30' }, at)).toBe(19 * 12 + 11);
+    expect(ageInMonths({ gregorian_date: '27/12/2006' }, at)).toBe(20 * 12);
+    expect(ageInMonths({ age: '18.10' }, at)).toBe(18 * 12 + 10);
+    const born = { ...TABLES, students: [
+      student('a', 'א', 'א', { gregorian_date: '20/08/2006' }), student('b', 'ב', 'ב', { gregorian_date: '10/08/2006' }),
+      student('c', 'ג', 'ג'), student('d', 'ד', 'ד', { age: '99.1' }), student('e', 'ה', 'ה', { gregorian_date: '01/01/2010' }),
+    ] };
+    expect(ids(await run('list_students', { ...NO_FILTER, sort_by: 'oldest_first' }, fakeDb(born)))).toEqual(['d', 'b', 'a', 'e', 'c']);
+    expect(ids(await run('list_students', { ...NO_FILTER, sort_by: 'youngest_first' }, fakeDb(born)))).toEqual(['e', 'a', 'b', 'd', 'c']);
+  });
+  it('explains a debt with totals', async () => {
+    expect((await run('get_student_payments', { student_id: '1' })).totals).toEqual([
+      { currency: 'ILS', charged: 1400, charges: 1, paid: 0, payments: 0, first_month: '2026-12' }]);
   });
   it('a long list is cut, but its real size is reported', async () => {
     const many = { ...TABLES, students: Array.from({ length: 1500 }, (_, i) => student(`s${i}`, 'א', `ב${i}`)) };

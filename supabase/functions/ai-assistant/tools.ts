@@ -29,6 +29,21 @@ const words = (v: unknown) =>
     .replace(/[^\p{L}\p{N}]+/gu, " ").trim().toLowerCase().split(" ").filter(Boolean);
 const nameOf = (r: Row) => `${text(r.last_name)} ${text(r.first_name)}`.trim();
 
+/** Age in months, from the birth date (DD/MM/YYYY) or, without one, from the stored age ("18.10" = 18 years, 10 months). */
+export function ageInMonths(row: Row, now = new Date()): number | null {
+  const born = text(row.gregorian_date).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+  if (born) {
+    const [day, month, year] = born.slice(1).map(Number);
+    return (now.getFullYear() - year) * 12 + now.getMonth() + 1 - month - (now.getDate() < day ? 1 : 0);
+  }
+  const stored = text(row.age).match(/^(\d{1,2})(?:\.(\d{1,2}))?$/);
+  return stored ? Number(stored[1]) * 12 + Number(stored[2] ?? 0) : null;
+}
+const ageText = (row: Row) => {
+  const months = ageInMonths(row);
+  return months === null ? null : `${Math.floor(months / 12)} שנים ו-${months % 12} חודשים`;
+};
+
 async function readAll(db: Db, table: string, columns: string, orderBy: string): Promise<Row[]> {
   const rows: Row[] = [];
   for (let from = 0; ; from += PAGE) {
@@ -65,6 +80,8 @@ const brief = (p: Person) => ({
   student_id: text(p.row.id),
   status: p.alumnus ? "בוגר" : "תלמיד פעיל",
   name: p.name,
+  first_name: orNull(p.row.first_name),
+  last_name: orNull(p.row.last_name),
   id_number: orNull(p.row.passport_or_id),
   class_name: orNull(p.row.class_name),
   city: orNull(p.row.city),
@@ -106,7 +123,7 @@ const handlers: Record<string, (db: Db, args: Args) => Promise<unknown>> = {
       father_phone: orNull(r.father_phone),
       mother_phone: orNull(r.mother_phone),
       ...(p.alumnus ? { own_phone: orNull(r.alumni_phone), left_on: orNull(text(r.graduated_at).slice(0, 10)) } : {}),
-      age_years_and_months: orNull(r.age),
+      age: ageText(r),
       birth_date: orNull(r.gregorian_date),
       hebrew_birth_date: orNull(r.hebrew_date),
       father_name: orNull(r.father_name),
@@ -125,15 +142,27 @@ const handlers: Record<string, (db: Db, args: Args) => Promise<unknown>> = {
     const { data, error } = await db.from("tuition_transactions")
       .select("transaction_date, billing_month, amount, currency, transaction_type")
       .eq("student_id", text(args.student_id)).is("cancelled_at", null)
-      .order("transaction_date", { ascending: false }).range(0, 23);
+      .order("transaction_date", { ascending: false }).range(0, PAGE - 1);
     if (error) throw new Error(error.message);
     const kinds: Record<string, string> = {
       monthly_charge: "חיוב חודשי", manual_charge: "חיוב ידני", automatic_payment: "תשלום אוטומטי",
       manual_payment: "תשלום ידני", adjustment: "תיקון",
     };
+    const rows = (data ?? []) as Row[];
+    const totals = [...new Set(rows.map((t) => text(t.currency)))].map((currency) => {
+      const own = rows.filter((t) => text(t.currency) === currency);
+      const sum = (list: Row[]) => list.reduce((s, t) => s + Math.abs(Number(t.amount)), 0);
+      const charges = own.filter((t) => Number(t.amount) < 0);
+      const payments = own.filter((t) => Number(t.amount) > 0);
+      return {
+        currency, charged: sum(charges), charges: charges.length, paid: sum(payments), payments: payments.length,
+        first_month: own.map((t) => text(t.billing_month).slice(0, 7)).sort()[0],
+      };
+    });
     return {
-      note: "24 התנועות האחרונות. סכום שלילי הוא חיוב, חיובי הוא תשלום.",
-      transactions: ((data ?? []) as Row[]).map((t) => ({
+      note: "totals: כל התנועות. transactions: 24 האחרונות. סכום שלילי הוא חיוב, חיובי הוא תשלום.",
+      totals,
+      transactions: rows.slice(0, 24).map((t) => ({
         date: t.transaction_date, month: text(t.billing_month).slice(0, 7),
         kind: kinds[text(t.transaction_type)] ?? text(t.transaction_type),
         amount: Number(t.amount), currency: t.currency,
@@ -159,8 +188,18 @@ const handlers: Record<string, (db: Db, args: Args) => Promise<unknown>> = {
       isOneOf(args.cities, p.row.city) && isOneOf(args.payment_methods, p.row.tuition_rank) &&
       (args.only_in_debt !== true || p.balance < 0) &&
       (args.only_engaged !== true || p.row.is_engaged === true));
-    // dollars and shekels are not comparable, so each currency is sorted on its own
-    if (args.only_in_debt === true) {
+    if (args.sort_by === "oldest_first" || args.sort_by === "youngest_first") {
+      const sign = args.sort_by === "oldest_first" ? -1 : 1;
+      const known = found.filter((p) => ageInMonths(p.row) !== null);
+      // by day of birth, not only by month
+      const born = (p: Person) => {
+        const d = text(p.row.gregorian_date).split("/").map(Number);
+        return d.length === 3 ? new Date(d[2], d[1] - 1, d[0]).getTime() : 0;
+      };
+      known.sort((a, b) => sign * (ageInMonths(a.row)! - ageInMonths(b.row)!) || -sign * (born(a) - born(b)));
+      found = [...known, ...found.filter((p) => ageInMonths(p.row) === null)];
+    } else if (args.only_in_debt === true) {
+      // dollars and shekels are not comparable, so each currency is sorted on its own
       found = [...found].sort((a, b) => text(a.currency).localeCompare(text(b.currency)) || a.balance - b.balance);
     }
     return {
@@ -168,6 +207,7 @@ const handlers: Record<string, (db: Db, args: Args) => Promise<unknown>> = {
       truncated: found.length > MAX_LISTED,
       students: found.slice(0, MAX_LISTED).map((p) => ({
         ...brief(p),
+        ...(args.sort_by === "name" ? {} : { age: ageText(p.row), birth_date: orNull(p.row.gregorian_date) }),
         ...(args.only_in_debt === true ? money(p) : {}),
         ...(args.only_engaged === true ? { wedding_date: orNull(p.row.wedding_date) } : {}),
       })),
@@ -211,7 +251,7 @@ export const tools = [
     { name: { type: "string", description: "השם או מספר הזהות בלבד, בלי מילים נוספות" } }),
   tool("get_student", "כל הפרטים של תלמיד או בוגר: ת\"ז, טלפונים של הבית והאב והאם, כתובת, מייל, שיעור, קהילה, גיל ותאריך לידה, שמות הורים, מחיר חודשי, אמצעי תשלום, אירוסין ויתרת חוב.",
     { student_id: studentId }),
-  tool("get_student_payments", "24 החיובים והתשלומים האחרונים של תלמיד.", { student_id: studentId }),
+  tool("get_student_payments", "חיובים ותשלומים של תלמיד: סך הכול חויב ושולם, ו-24 התנועות האחרונות. להשתמש גם כששואלים למה החוב גבוה.", { student_id: studentId }),
   tool("list_values", "הערכים הרשומים בשדה מסוים אצל תלמידים פעילים, ומספר התלמידים בכל ערך.",
     { field: { type: "string", enum: ["class_name", "community", "city", "tuition_rank"] } }),
   tool("list_students", "רשימת תלמידים פעילים או בוגרים ומספרם לפי סינון, עם ת\"ז. רשימה ריקה = בלי סינון בשדה הזה.", {
@@ -222,6 +262,7 @@ export const tools = [
     payment_methods: list("אמצעי תשלום (tuition_rank), בדיוק כפי שחזרו מ-list_values"),
     only_in_debt: { type: "boolean", description: "רק תלמידים בחוב, מהחוב הגבוה לנמוך" },
     only_engaged: { type: "boolean", description: "רק מאורסים" },
+    sort_by: { type: "string", enum: ["name", "oldest_first", "youngest_first"], description: "oldest_first לשאלה מי הכי מבוגר, youngest_first לשאלה מי הכי צעיר. אחרת name" },
   }),
   tool("get_summary", "מספרים כוללים, לתלמידים פעילים ולבוגרים בנפרד: כמה הם, כמה מאורסים, מספר בעלי החוב וסך החוב בשקלים ובדולרים."),
 ];
