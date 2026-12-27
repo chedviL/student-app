@@ -82,7 +82,7 @@ const KINDS: Record<string, string> = {
 
 const PERSON_FIELDS = {
   name: "שם משפחה ואז פרטי", first_name: "", last_name: "", id_number: "ת\"ז או דרכון", status: "תלמיד פעיל / בוגר",
-  class: "שיעור", community: "קהילה", city: "עיר או ארץ", street: "", email: "",
+  class: "שיעור: א, ב, ג, קיבוץ, קיבוץ ב...", community: "קהילה: חסידי, ליטאי...", city: "עיר או ארץ, למשל ירושלים, ארה\"ב", street: "", email: "",
   home_phone: "", father_phone: "", mother_phone: "", own_phone: "", contact_phone: "", contact_address: "", fax: "",
   father_name: "", mother_name: "", father_id: "", siblings: "",
   birth_date: "YYYY-MM-DD", birth_month: "1-12", hebrew_birth_date: "", age: "טקסט להצגה", age_in_months: "מספר, למיון ולסינון לפי גיל (18 שנים = 216)",
@@ -90,7 +90,7 @@ const PERSON_FIELDS = {
   debt: "מספר, 0 אם אין חוב", credit_balance: "יתרת זכות", total_charged: "", total_paid: "",
   last_payment_date: "YYYY-MM-DD, ריק אם לא שילם מעולם", billing_start_date: "YYYY-MM-DD",
   is_engaged: "true / false", wedding_date: "YYYY-MM-DD", planned_leaving_date: "YYYY-MM-DD", left_on: "מתי עזב, לבוגרים",
-  religion: "דתות", religion_studies: "", education: "חינוך", education_type: "", boarding: "פנימייה",
+  religion: "דתות. מי שרשום לו: הערך דתות או פטור", religion_studies: "", education: "חינוך", education_type: "", boarding: "פנימייה",
   payment_notes: "כל הערות התשלום", added_on: "מתי נוסף למערכת",
 };
 const PAYMENT_FIELDS = {
@@ -221,15 +221,28 @@ function countValues(rows: Rec[], field: string) {
   return [...counts].map(([value, count]) => ({ value, count })).sort((a, b) => b.count - a.count);
 }
 
-/** Money is always summed per currency. */
+/** Money is always kept apart: per currency, and charges apart from payments. */
 function sums(rows: Rec[], field: string) {
-  const out: Record<string, number> = {};
+  const groups = new Map<string, number[]>();
   for (const r of rows) {
-    if (typeof r[field] !== "number") continue;
-    const key = MONEY.includes(field) ? text(r.currency) || "בלי מטבע" : "total";
-    out[key] = Math.round(((out[key] ?? 0) + (r[field] as number)) * 100) / 100;
+    const n = r[field];
+    if (typeof n !== "number") continue;
+    const key = [r.direction, MONEY.includes(field) ? text(r.currency) || "בלי מטבע" : null].filter(Boolean).join(" ") || "total";
+    groups.set(key, [...(groups.get(key) ?? []), n]);
   }
-  return out;
+  const round = (n: number) => Math.round(n * 100) / 100;
+  return Object.fromEntries([...groups].map(([key, list]) => {
+    const total = list.reduce((a, b) => a + b, 0);
+    return [key, { total: round(total), average: round(total / list.length), count: list.length }];
+  }));
+}
+
+/** Where else does this value appear? Helps when the AI looked in the wrong field. */
+function otherFields(rows: Rec[], known: string[], value: string) {
+  const want = plain(value);
+  if (want.length < 2) return [];
+  return known.map((f) => ({ field: f, count: rows.filter((r) => typeof r[f] === "string" && plain(r[f]).includes(want)).length }))
+    .filter((x) => x.count > 0);
 }
 
 type Args = Record<string, unknown>;
@@ -261,7 +274,11 @@ async function query(db: Db, args: Args) {
     const values = filters.filter((f) => ["equals", "one_of", "contains"].includes(f.op))
       .map((f) => ({ field: f.field, values: countValues(all, f.field).slice(0, 60).map((v) => v.value) }))
       .filter((v) => v.values.length < 60);
-    if (values.length) result.recorded_values = values;
+    if (values.length) {
+      result.hint = "אין התאמה. לפני שעונים, לנסות שוב עם הערך כפי שהוא רשום, או בשדה אחר.";
+      result.recorded_values = values;
+      result.value_found_in = filters.flatMap((f) => otherFields(all, Object.keys(known), f.value).map((x) => ({ value: f.value, ...x })));
+    }
     return result;
   }
   const sumField = args.sum_field ? field(args.sum_field) : null;
@@ -303,7 +320,26 @@ async function query(db: Db, args: Args) {
     result.rows = cut(rows);
   }
   result.shown_all = rows.length <= limit;
+  // "the three highest" when a fourth has the same value
+  const ties = (list: Rec[]) => (sortBy && list.length > limit ? list.slice(limit).filter((r) => r[sortBy] === list[limit - 1][sortBy]).length : 0);
+  const tied = perCurrency
+    ? Object.fromEntries([...new Set(rows.map((r) => text(r.currency) || "בלי מטבע"))].map((c) => [c, ties(rows.filter((r) => (text(r.currency) || "בלי מטבע") === c))]).filter(([, n]) => n))
+    : ties(rows);
+  if (typeof tied === "number" ? tied : Object.keys(tied).length) result.not_shown_with_same_value_as_last = tied;
   return result;
+}
+
+const PHONES = ["home_phone", "father_phone", "mother_phone", "own_phone", "contact_phone"];
+/** By ID number or phone, however it is written. */
+function byNumber(all: Rec[], value: unknown): Rec[] {
+  const key = idKey(value);
+  if (key.length < 4 || !/\d/.test(key)) return [];
+  const exact = all.filter((p) => idKey(p.id_number) === key);
+  if (exact.length) return exact;
+  const phone = key.replace(/^(972|0)/, "");
+  if (!/^\d{7,}$/.test(phone)) return [];
+  // a phone field may hold more than one number
+  return all.filter((p) => PHONES.some((f) => idKey(p[f]).includes(phone)));
 }
 
 async function findPerson(db: Db, args: Args) {
@@ -315,23 +351,33 @@ async function findPerson(db: Db, args: Args) {
     count: list.length, shown_all: list.length <= 15,
     people: list.slice(0, 15).map((p) => ({ student_id: p.student_id, name: p.name, id_number: p.id_number, class: p.class, status: p.status })),
   });
-  const byId = all.filter((p) => p.id_number && idKey(p.id_number) === idKey(args.name));
-  if (byId.length) return brief(byId);
+  const numbered = byNumber(all, args.name);
+  if (numbered.length) return brief(numbered);
   const matching = (hit: (have: string, want: string) => boolean) =>
     all.filter((p) => { const have = words(p.name); return wanted.every((w) => have.some((h) => hit(h, w))); });
+  // "the son of ...": the father's or mother's first name with the family name
+  const children = all.filter((p) => [p.father_name, p.mother_name].some((parent) => {
+    const have = [...words(parent), ...words(p.last_name)];
+    return wanted.length > 1 && words(parent).some((w) => wanted.includes(w)) && wanted.every((w) => have.includes(w));
+  }));
+  const ofParent = children.length ? { children_of_this_parent: brief(children).people } : {};
   for (const hit of [(h: string, w: string) => h === w, (h: string, w: string) => h.startsWith(w)]) {
     const found = matching(hit);
-    if (found.length) return brief(found);
+    if (found.length) return { ...brief(found), ...ofParent };
   }
   // nobody fits every word: offer people who share one of them, clearly marked
   const near = all.filter((p) => words(p.name).some((h) => wanted.some((w) => h === w || (w.length > 2 && h.startsWith(w)))));
-  return { count: 0, similar: brief(near).people };
+  return { count: 0, ...ofParent, similar: brief(near).people };
 }
 
 async function getPerson(db: Db, args: Args) {
   const { ids, payments } = await load(db);
-  const p = ids.get(text(args.student_id));
-  if (!p) throw new ToolInputError("No such student_id. Call find_person first.");
+  const all = [...ids.values()];
+  const wanted = words(args.person).sort().join(" ");
+  const found = ids.has(text(args.person)) ? [ids.get(text(args.person))!]
+    : [byNumber(all, args.person), all.filter((x) => wanted && words(x.name).sort().join(" ") === wanted)].find((l) => l.length) ?? [];
+  if (found.length !== 1) throw new ToolInputError(`${found.length} people match exactly. Call find_person.`);
+  const p = found[0];
   const own = payments.filter((t) => t.student_id === p.student_id);
   const cancelled = own.filter((t) => t.cancelled).length;
   return {
@@ -345,6 +391,7 @@ async function getPerson(db: Db, args: Args) {
 
 const handlers: Record<string, (db: Db, args: Args) => Promise<unknown>> = {
   find_person: findPerson, get_person: getPerson, query,
+  no_data_needed: () => Promise.resolve({ reminder: "אין לך כאן נתונים. אם התשובה כוללת פרט על אדם, תשלום או מספר מהמערכת, קרא לכלי מתאים." }),
 };
 
 export async function runTool(db: Db, name: string, args: Args): Promise<unknown> {
@@ -367,14 +414,14 @@ const describe = (fields: Record<string, string>) =>
 const optionalField = (description: string) => ({ type: ["string", "null"], description });
 
 export const tools = [
-  tool("find_person", "חיפוש תלמיד או בוגר לפי שם, חלק משם, או תעודת זהות / דרכון. מחזיר student_id.",
+  tool("find_person", "חיפוש תלמיד או בוגר לפי שם, חלק משם, תעודת זהות / דרכון, או מספר טלפון (גם של ההורים). מוצא גם לפי שם של אבא או אמא.",
     { name: { type: "string", description: "השם או המספר בלבד" } }),
   tool("get_person", "כל מה שרשום על אדם אחד: פרטים אישיים, טלפונים, חוב, סך חיובים ותשלומים, הערות ותנועות אחרונות.",
-    { student_id: { type: "string", description: "student_id כפי שחזר מכלי אחר" } }),
+    { person: { type: "string", description: "student_id, תעודת זהות או שם מלא" } }),
   tool("query", `שאילתה כללית על כל הנתונים: סינון, מיון, ספירה, קיבוץ וסיכום. לכל שאלה על יותר מאדם אחד.
 מקורות ושדות:
 students = תלמידים פעילים, alumni = בוגרים. שדות: ${describe(PERSON_FIELDS)}.
-payments = כל החיובים והתשלומים, של תלמידים ובוגרים. שדות: ${describe(PAYMENT_FIELDS)}. מבוטלים לא נכללים, אלא אם מסננים לפי cancelled.
+payments = כל החיובים והתשלומים, של תלמידים ובוגרים. "כמה שולם / נכנס" = direction תשלום, "כמה חויב" = direction חיוב. שדות: ${describe(PAYMENT_FIELDS)}. מבוטלים לא נכללים, אלא אם מסננים לפי cancelled.
 changes = יומן שינויים בשכר לימוד. שדות: ${describe(CHANGE_FIELDS)}.`, {
     source: { type: "string", enum: Object.keys(SOURCES) },
     filters: {
@@ -389,10 +436,11 @@ changes = יומן שינויים בשכר לימוד. שדות: ${describe(CHAN
       },
     },
     group_by: optionalField("שדה לספירה לפי ערכים (כמה בכל שיעור, בכל עיר). אחרת null"),
-    sum_field: optionalField("שדה מספרי לסיכום, תמיד בנפרד לכל מטבע. אחרת null"),
+    sum_field: optionalField("שדה מספרי לסיכום ולממוצע, תמיד בנפרד לכל מטבע. אחרת null"),
     sort_by: optionalField("שדה למיון. אחרת null"),
     descending: { type: "boolean", description: "true = מהגבוה לנמוך, או מהמאוחר למוקדם" },
     fields: { type: "array", items: { type: "string" }, description: "שדות להצגה. ריק = שם, ת\"ז ושיעור" },
     limit: { type: "integer", description: "כמה שורות להחזיר, עד 100. count תמיד מונה את כולן" },
   }),
+  tool("no_data_needed", "רק כשההודעה אינה שאלה על נתונים: ברכה, תודה, חשבון פשוט, בקשה לשנות נתון או נושא אחר. לעולם לא לשאלת המשך על אדם או על תשלום.", {}),
 ];

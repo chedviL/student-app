@@ -10,7 +10,7 @@ type Message = {
   tool_calls?: ToolCall[];
 };
 
-const MODEL = "gpt-4.1-mini";
+const MODEL = "gpt-4.1";
 const MAX_STEPS = 8;
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -25,12 +25,12 @@ function env(name: string): string {
   return value;
 }
 
-async function askModel(messages: Message[], allowTools: boolean): Promise<Message> {
+async function askModel(messages: Message[], toolChoice: "required" | "auto" | "none"): Promise<Message> {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${env("OPENAI_API_KEY")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, temperature: 0.1, store: false, messages, tools, tool_choice: allowTools ? "auto" : "none",
+      model: MODEL, temperature: 0, store: false, messages, tools, tool_choice: toolChoice,
     }),
     signal: AbortSignal.timeout(40_000),
   });
@@ -82,8 +82,10 @@ Deno.serve(async (req) => {
     const messages: Message[] = [{ role: "system", content: systemPrompt(today) }, ...conversation];
 
     for (let step = 1; step <= MAX_STEPS; step += 1) {
-      // the last step must be an answer, so a long search never ends with nothing
-      const reply = await askModel(messages, step < MAX_STEPS);
+      // First step: the AI must look something up, or state that no data is needed. Left to
+      // itself it sometimes answered a follow-up question with an invented detail.
+      // Last step: it must answer, so a long search never ends with nothing.
+      const reply = await askModel(messages, step === 1 ? "required" : step < MAX_STEPS ? "auto" : "none");
       messages.push(reply);
       if (!reply.tool_calls?.length) {
         const answer = (reply.content ?? "").trim();
