@@ -65,7 +65,7 @@ const COLUMNS: ColDef[] = [
   { key: "gregorianDate", label: "תאריך לועזי",  width: 110, editable: true },
 ];
 
-// ─── Tuition state badge (same states and colors as the button in the student card) ──
+// ─── Tuition state badge (same states and amounts as the button in the student card) ──
 
 type Balances = Map<string, TuitionBalance> | "loading" | "error";
 
