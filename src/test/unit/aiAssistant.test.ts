@@ -13,7 +13,7 @@ const TABLES: Record<string, Row[]> = {
     student('1', 'כהן', 'משה', { passport_or_id: '12-345 678', father_phone: '050-0000000', tuition: '1,400', gregorian_date: '20/08/2006', payment_status_notes: 'כרטיס 4580 0000 0000 0000 בתוקף' }),
     student('2', 'כהן', 'משה דוד', { class_name: 'קיבוץ ב', is_engaged: true, wedding_date: '2027-01-23', gregorian_date: '10/08/2006' }),
     student('3', 'באב"ד', 'יוסף', { city: 'ארה"ב', tuition_currency: 'USD', age: '15.2' }),
-    student('4', 'לוי', 'דן', { father_name: 'שלמה', class_name: 'קיבוץ' }),
+    student('4', 'לוי', 'דן', { father_name: 'שלמה', email: 'parents4@example.com', class_name: 'קיבוץ' }),
   ],
   alumni: [student('9', 'ותיק', 'אשר', { graduated_at: '2026-09-10T00:00:00Z', alumni_phone: '052-0000000' })],
   tuition_balances: [['1', -1400], ['2', -5000], ['3', -700], ['4', 200], ['9', -9000]].map(([student_id, current_balance]) => ({ student_id, current_balance })),
@@ -46,8 +46,10 @@ describe('AI assistant tools', () => {
     expect(ids((await run('find_person', { name: 'כהן מש' })).people)).toEqual(['1', '2']);
     expect(ids((await run('find_person', { name: '12345678' })).people)).toEqual(['1']);
     expect(ids((await run('find_person', { name: '+972-50-0000000' })).people)).toEqual(['1']);
+    expect(ids((await run('find_person', { name: 'Parents4@example.com' })).people)).toEqual(['4']);
+    expect((await run('get_person', { person: '4' })).parents_email).toBe('parents4@example.com');
     expect((await run('find_person', { name: 'אשר ותיק' })).people[0].status).toBe('בוגר');
-    expect(ids((await run('find_person', { name: 'שלמה לוי' })).children_of_this_parent)).toEqual(['4']);
+    expect(ids((await run('find_person', { name: 'שלמה לוי' })).others_whose_parent_has_this_name)).toEqual(['4']);
     const near = await run('find_person', { name: 'לוי שמעון' });
     expect([near.count, ids(near.similar)]).toEqual([0, ['4']]);
   });
