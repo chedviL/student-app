@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { Loader2, X } from 'lucide-react';
 import { addManualTransaction } from '../../api/tuitionApi';
-import { firstOfMonth } from '../tuition/TuitionSection';
+import { firstOfMonth } from '../../utils/tuitionFormat';
 import type { Student } from '../../types/student';
 import type { TransactionType, TuitionCurrency } from '../../types/tuition';
 import { useDialog } from '../../hooks/useDialog';

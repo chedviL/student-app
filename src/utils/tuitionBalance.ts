@@ -1,4 +1,5 @@
-import type { TuitionBalance } from "../types/tuition";
+import type { TuitionBalance, TuitionCurrency } from "../types/tuition";
+import { currencySymbol, fmtAmount } from "./tuitionFormat";
 
 export type BalanceKind = "debt" | "credit" | "zero" | "none" | "empty";
 
@@ -28,8 +29,23 @@ export function balanceText(b: TuitionBalance | undefined, price: string): strin
   const kind = balanceKind(b, price);
   if (kind === "empty") return "—";
   if (!b || kind === "none") return BALANCE_KIND_LABEL.none;
-  const sym = b.currency === "USD" ? "$" : "₪";
-  if (kind === "zero") return `0 ${sym}`;
+  const symbol = currencySymbol(b.currency);
+  if (kind === "zero") return `0 ${symbol}`;
   const amount = Math.abs(b.currentBalance).toLocaleString("he-IL", { maximumFractionDigits: 2 });
-  return `${BALANCE_KIND_LABEL[kind]} ${amount} ${sym}`;
+  return `${BALANCE_KIND_LABEL[kind]} ${amount} ${symbol}`;
+}
+
+export interface BalanceSummary {
+  state: "unset" | "debt" | "ok";
+  /** The currency to work in. Null: it must be chosen before payments can be added. */
+  currency: TuitionCurrency | null;
+  /** "-700 $" / "+200 ₪" / "0 ₪" / "לא הוגדר" */
+  label: string;
+}
+
+/** The balance as shown on one person's screens (card, tuition window, tuition page). */
+export function summarizeBalance(balance: TuitionBalance | null): BalanceSummary {
+  const currency = balance?.currency ?? null;
+  if (!balance || !currency || balance.status === "no_currency") return { state: "unset", currency, label: "לא הוגדר" };
+  return { state: balance.currentBalance < 0 ? "debt" : "ok", currency, label: fmtAmount(balance.currentBalance, currency) };
 }

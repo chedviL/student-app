@@ -4,7 +4,7 @@ import { Plus } from 'lucide-react';
 import { getAllBalances, summariseBalances, getRecentTransactions } from '../../api/tuitionApi';
 import { CancelledTag } from './CancelledTag';
 import type { TxWithPerson } from '../../api/tuitionApi';
-import { fmtDate, txTypeLabel } from '../tuition/TuitionSection';
+import { fmtDate, txTypeLabel } from '../../utils/tuitionFormat';
 import type { TuitionBalance } from '../../types/tuition';
 import type { Student } from '../../types/student';
 import { isFreeOfCharge } from '../../utils/tuitionRules';

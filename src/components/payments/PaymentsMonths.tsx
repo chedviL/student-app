@@ -3,7 +3,7 @@ import { Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { getMonthAggregates, getAllTransactions } from '../../api/tuitionApi';
 import { CancelledTag } from './CancelledTag';
 import type { TxWithPerson } from '../../api/tuitionApi';
-import { fmtMonthLabel, fmtDate, txTypeLabel } from '../tuition/TuitionSection';
+import { fmtMonthLabel, fmtDate, txTypeLabel } from '../../utils/tuitionFormat';
 import type { MonthAggregate } from '../../types/tuition';
 
 function AlumniBadge() {

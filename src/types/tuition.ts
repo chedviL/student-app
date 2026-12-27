@@ -66,6 +66,11 @@ export interface NewManualTransaction {
   note?: string;
 }
 
+/** The fields that can be changed in a manual transaction. */
+export type ManualTransactionEdit = Partial<
+  Pick<NewManualTransaction, 'amount' | 'transactionDate' | 'billingMonth' | 'transactionType' | 'note'>
+>;
+
 export interface AllBalancesSummary {
   debtors: number;
   ok: number;

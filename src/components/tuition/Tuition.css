@@ -1,0 +1,569 @@
+/* Everything about one person's tuition: the window, the tuition page and the payment form */
+
+.amount-debt { color: var(--debt); }
+.amount-credit { color: var(--credit); }
+
+/* ===== Window ===== */
+
+.tuition-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 500;
+  background: rgba(30, 15, 5, 0.55);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+.tuition-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 501;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  direction: rtl;
+}
+
+.tuition-modal-card {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 760px;
+  max-height: calc(100vh - 32px);
+  margin-top: 40px;
+  background: var(--surface-strong);
+  border: 1px solid rgba(200, 134, 63, 0.3);
+  border-radius: 22px;
+  box-shadow: 0 24px 64px rgba(92, 53, 23, 0.22);
+}
+
+.tuition-modal-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24px 22px;
+  background: linear-gradient(180deg, #fffef9, #fdf6e8);
+  border-bottom: 1px solid rgba(200, 134, 63, 0.2);
+  border-radius: 22px 22px 0 0;
+}
+
+.tuition-modal-subtitle { font-size: 13px; font-weight: 700; color: var(--text-soft); }
+.tuition-modal-name { font-size: 18px; font-weight: 900; color: var(--text-main); }
+
+.tuition-modal-close {
+  display: flex;
+  align-items: center;
+  padding: 6px;
+  background: none;
+  border: none;
+  border-radius: 8px;
+  color: var(--text-soft);
+  cursor: pointer;
+}
+
+.tuition-modal-body { flex: 1; padding: 20px 22px; overflow-y: auto; }
+
+.tuition-loading { padding: 28px 0; font-size: 14px; text-align: center; color: var(--text-soft); }
+.tuition-loading-icon { display: inline-block; margin-left: 6px; vertical-align: middle; }
+.tuition-error { font-size: 14px; text-align: center; color: var(--debt); }
+.tuition-inline-error { font-size: 12px; color: var(--debt); }
+
+.tuition-divider {
+  height: 1px;
+  margin: 4px 0 16px;
+  background: linear-gradient(90deg, transparent, rgba(200, 134, 63, 0.4), transparent);
+}
+
+/* ===== Monthly price and payment method ===== */
+
+.price-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+  padding: 10px 14px;
+  direction: rtl;
+  background: rgba(245, 230, 200, 0.4);
+  border: 1px solid rgba(200, 134, 63, 0.2);
+  border-radius: 12px;
+}
+
+.price-bar-fields { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.price-bar-divider { align-self: stretch; width: 1px; background: rgba(200, 134, 63, 0.3); }
+.price-bar-actions { display: flex; align-items: center; gap: 6px; }
+
+.price-field { display: flex; flex-direction: column; gap: 3px; }
+.price-field-label { font-size: 11px; font-weight: 700; color: var(--text-soft); }
+.price-field-value { font-size: 16px; font-weight: 900; color: var(--text-main); }
+.price-field-value--ltr { direction: ltr; unicode-bidi: isolate; }
+
+.price-field-input,
+.price-field-input:focus-visible {
+  padding: 3px 8px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--brown-deep);
+  background: #fffef9;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 8px;
+  outline: none;
+}
+.price-field-input--price { width: 90px; }
+
+.price-save-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #1b5e20;
+  background: linear-gradient(180deg, #e8f5e9, #81c784);
+  border: 1px solid rgba(46, 125, 50, 0.4);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.price-cancel-btn {
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #666;
+  background: #f5f5f5;
+  border: 1px solid #d9b980;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.price-edit-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  font-size: 13px;
+  color: var(--text-soft);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+/* ===== Balance ===== */
+
+.balance-row { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+.balance-amount { font-size: 38px; font-weight: 900; line-height: 1.1; direction: ltr; unicode-bidi: isolate; }
+.balance-amount--unset { color: var(--text-soft); }
+.balance-amount--debt { color: var(--debt); }
+.balance-amount--ok { color: var(--credit); }
+.balance-details { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.balance-details--wrap { flex-wrap: wrap; }
+.balance-no-currency { font-size: 12px; font-weight: 700; color: #c07000; }
+
+.balance-pill { padding: 4px 14px; font-size: 13px; font-weight: 800; color: #fff; border-radius: 999px; }
+.balance-pill--debt { background: var(--debt); }
+.balance-pill--ok { background: var(--credit); }
+
+.add-payment-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 18px;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--text-main);
+  background: linear-gradient(180deg, #f5e6c8, #e8c98a);
+  border: 1px solid rgba(200, 134, 63, 0.45);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.currency-picker { display: flex; align-items: center; gap: 5px; }
+.currency-picker-label { font-size: 12px; color: var(--text-soft); }
+.currency-picker-spinner { color: var(--text-soft); }
+
+.currency-btn {
+  padding: 3px 11px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--text-soft);
+  background: rgba(245, 230, 200, 0.2);
+  border: 1.5px solid rgba(200, 134, 63, 0.4);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.currency-btn:disabled { cursor: not-allowed; }
+.currency-btn--selected {
+  color: var(--text-main);
+  background: linear-gradient(180deg, #f5e6c8, #e8c98a);
+  border: 2px solid var(--gold);
+}
+
+/* ===== History by year ===== */
+
+.history-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 4px;
+  padding: 10px 14px;
+  font-family: inherit;
+  background: rgba(245, 230, 200, 0.35);
+  border: 1px solid rgba(200, 134, 63, 0.3);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.history-toggle--open { margin-bottom: 0; }
+.history-toggle-title { font-size: 15px; font-weight: 900; color: var(--text-main); }
+.history-chevron { color: var(--text-soft); }
+
+.history-year { margin-bottom: 10px; }
+
+.history-year-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 9px 14px;
+  font-family: inherit;
+  background: rgba(245, 240, 232, 0.7);
+  border: 1px solid rgba(200, 134, 63, 0.2);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.history-year--open .history-year-title { border-radius: 12px 12px 0 0; }
+.history-year--current .history-year-title {
+  background: linear-gradient(180deg, #fdf6e8, #f5e6c8);
+  border-color: rgba(200, 134, 63, 0.45);
+  cursor: default;
+}
+
+.history-year-name { font-size: 14px; font-weight: 900; color: #7a6040; }
+.history-year--current .history-year-name { color: var(--text-main); }
+.history-year-count { margin-right: 8px; font-size: 12px; font-weight: 600; color: var(--text-soft); }
+
+.history-year-months {
+  padding: 8px 8px 4px;
+  background: rgba(248, 246, 242, 0.95);
+  border: 1px solid rgba(200, 134, 63, 0.18);
+  border-top: none;
+  border-radius: 0 0 12px 12px;
+}
+.history-year--current .history-year-months {
+  background: rgba(255, 253, 248, 0.98);
+  border-color: rgba(200, 134, 63, 0.35);
+}
+
+/* ===== One month ===== */
+
+.month-header,
+.month-row-summary {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1fr auto;
+  gap: 8px;
+  font-weight: 700;
+  text-align: center;
+  direction: rtl;
+}
+
+.month-header { padding: 6px 14px; font-size: 12px; color: var(--text-soft); }
+.month-header--in-year {
+  margin-bottom: 6px;
+  padding: 4px 14px 8px;
+  font-size: 11px;
+  border-bottom: 1px solid rgba(200, 134, 63, 0.15);
+}
+.month-header-balance { min-width: 90px; text-align: left; }
+.month-name { text-align: right; }
+
+.month-row {
+  margin-bottom: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(231, 212, 175, 0.9);
+  border-radius: 12px;
+}
+.month-row-summary {
+  align-items: center;
+  width: 100%;
+  padding: 10px 14px;
+  font-size: 14px;
+  color: var(--text-main);
+  background: rgba(255, 253, 248, 0.9);
+  border: none;
+  cursor: pointer;
+}
+.month-row-balance { display: flex; align-items: center; gap: 4px; min-width: 90px; text-align: left; }
+.month-row-details { padding: 8px 14px; background: var(--surface-strong); border-top: 1px solid rgba(231, 212, 175, 0.6); }
+.month-row-note { font-size: 13px; text-align: center; color: var(--text-soft); }
+.month-row-note--error { color: var(--debt); }
+
+/* ===== One transaction ===== */
+
+.tx-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  direction: rtl;
+  border-bottom: 1px solid rgba(231, 212, 175, 0.4);
+}
+.tx-main { flex: 1; }
+.tx-title { display: flex; align-items: center; gap: 6px; }
+.tx-title--wrap { flex-wrap: wrap; }
+.tx-type { font-size: 13px; font-weight: 700; color: var(--text-main); }
+.tx-date { font-size: 12px; color: var(--text-soft); }
+.tx-audit { margin-top: 2px; font-size: 11px; color: var(--text-soft); }
+.tx-note { font-size: 12px; font-style: italic; color: var(--text-soft); }
+.tx-amount { font-size: 15px; font-weight: 800; white-space: nowrap; }
+.tx-crossed { text-decoration: line-through; }
+
+.tx-auto-tag {
+  padding: 1px 5px;
+  font-size: 10px;
+  color: var(--text-soft);
+  background: rgba(200, 134, 63, 0.12);
+  border: 1px solid rgba(200, 134, 63, 0.25);
+  border-radius: 4px;
+}
+
+.tx-actions { display: flex; gap: 4px; }
+.tx-icon-btn {
+  display: flex;
+  padding: 4px;
+  color: var(--text-soft);
+  background: none;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+.tx-icon-btn--cancel { color: var(--debt); }
+
+.tx-cancelled { padding: 6px 0; direction: rtl; opacity: 0.65; border-bottom: 1px solid rgba(231, 212, 175, 0.4); }
+.tx-cancelled-content { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.tx-cancelled-tag {
+  padding: 1px 6px;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--debt);
+  background: rgba(198, 40, 40, 0.1);
+  border: 1px solid rgba(198, 40, 40, 0.3);
+  border-radius: 4px;
+}
+.tx-cancel-reason { margin-top: 2px; font-size: 12px; font-style: italic; color: var(--debt); }
+.tx-cancel-date { font-size: 11px; color: #aaa; }
+.tx-amount--cancelled { opacity: 0.7; }
+
+.tx-edit { padding: 8px 0; direction: rtl; border-bottom: 1px solid rgba(231, 212, 175, 0.4); }
+.tx-edit-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+.tx-edit-note { margin-bottom: 6px; }
+.tx-edit-label { display: block; margin-bottom: 2px; font-size: 11px; font-weight: 700; color: var(--text-soft); }
+.tx-edit-input,
+.tx-edit-input:focus-visible {
+  width: 100%;
+  padding: 4px 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brown-deep);
+  background: #fffef9;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 8px;
+  outline: none;
+}
+.tx-edit-error { margin: 0 0 6px; font-size: 12px; color: var(--debt); }
+.tx-edit-actions { display: flex; justify-content: flex-end; gap: 6px; }
+.tx-edit-cancel,
+.tx-edit-save { padding: 4px 12px; font-size: 12px; border-radius: 8px; cursor: pointer; }
+.tx-edit-cancel { font-weight: 700; color: #666; background: #f5f5f5; border: 1px solid #d9b980; }
+.tx-edit-save {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 800;
+  color: #1b5e20;
+  background: linear-gradient(180deg, #e8f5e9, #81c784);
+  border: 1px solid rgba(46, 125, 50, 0.4);
+}
+
+/* ===== New payment form ===== */
+
+.payment-form {
+  margin-top: 12px;
+  padding: 16px;
+  direction: rtl;
+  background: var(--surface-strong);
+  border: 1px solid rgba(200, 134, 63, 0.4);
+  border-radius: 14px;
+}
+.payment-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+.payment-form-label { display: block; margin-bottom: 3px; font-size: 12px; font-weight: 700; color: var(--text-soft); }
+.payment-form-input,
+.payment-form-input:focus-visible {
+  width: 100%;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--brown-deep);
+  background: #fffef9;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 10px;
+  outline: none;
+}
+.payment-form-error { margin: 0 0 8px; font-size: 13px; font-weight: 700; color: var(--debt); }
+.payment-form-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.payment-form-cancel,
+.payment-form-save { padding: 7px 16px; font-size: 13px; border-radius: 10px; cursor: pointer; }
+.payment-form-cancel { font-weight: 700; color: #666; background: #f5f5f5; border: 1px solid #d9b980; }
+.payment-form-save {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  color: #1b5e20;
+  background: linear-gradient(180deg, #e8f5e9, #81c784);
+  border: 1px solid rgba(46, 125, 50, 0.4);
+}
+
+/* ===== Tuition page ===== */
+
+.tuition-page { direction: rtl; }
+.tuition-page-shell { max-width: 780px; }
+.tuition-page-back {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 18px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-soft);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+.tuition-page-card {
+  padding: 18px 20px;
+  background: rgba(255, 253, 248, 0.95);
+  border: 1px solid rgba(200, 134, 63, 0.35);
+  border-radius: 20px;
+  box-shadow: 0 4px 20px rgba(92, 53, 23, 0.08);
+}
+.tuition-page-card--balance { margin-bottom: 20px; padding: 22px 24px; }
+.tuition-page-card .balance-row { margin-bottom: 0; }
+.tuition-page-card .balance-amount { font-size: 36px; }
+.tuition-page-card .tuition-loading { padding: 18px 0; }
+.tuition-page-name { margin-bottom: 2px; font-size: 13px; font-weight: 700; color: var(--text-soft); }
+.tuition-page-currency { font-size: 13px; font-weight: 700; color: var(--text-soft); }
+.tuition-page-no-currency { font-size: 13px; color: var(--text-soft); }
+.tuition-page-history-title { margin-bottom: 14px; font-size: 15px; font-weight: 900; color: var(--text-main); }
+.tuition-page-no-history { padding: 12px 0; font-size: 14px; text-align: center; color: var(--text-soft); }
+
+/* ===== Cancelling a transaction ===== */
+
+.cancel-tx-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 600;
+  background: rgba(30, 15, 5, 0.6);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+}
+.cancel-tx {
+  position: fixed;
+  inset: 0;
+  z-index: 601;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  direction: rtl;
+}
+.cancel-tx-card {
+  width: 100%;
+  max-width: 460px;
+  overflow: hidden;
+  background: var(--surface-strong);
+  border: 1px solid rgba(200, 134, 63, 0.3);
+  border-radius: 20px;
+  box-shadow: 0 20px 60px rgba(92, 53, 23, 0.25);
+}
+.cancel-tx-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  background: linear-gradient(180deg, #fff8f0, #fdeede);
+  border-bottom: 1px solid rgba(200, 134, 63, 0.2);
+}
+.cancel-tx-title { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 900; color: var(--brown-deep); }
+.cancel-tx-title svg { flex-shrink: 0; color: var(--debt); }
+.cancel-tx-close { display: flex; padding: 4px; color: var(--text-soft); background: none; border: none; cursor: pointer; }
+.cancel-tx-body { padding: 18px 20px; }
+
+.cancel-tx-details {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  direction: rtl;
+  background: rgba(255, 240, 230, 0.5);
+  border: 1px solid rgba(198, 40, 40, 0.2);
+  border-radius: 12px;
+}
+.cancel-tx-details-title { margin-bottom: 8px; font-size: 12px; font-weight: 700; color: var(--text-soft); }
+.cancel-tx-details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 16px; font-size: 13px; }
+.cancel-tx-details-grid span { color: var(--text-soft); }
+.cancel-tx-details-grid strong { color: var(--brown-deep); }
+.cancel-tx-details-grid strong.amount-debt { color: var(--debt); }
+.cancel-tx-details-grid strong.amount-credit { color: var(--credit); }
+.cancel-tx-amount { direction: ltr; unicode-bidi: isolate; }
+
+.cancel-tx-warning {
+  margin: 0 0 14px;
+  padding: 8px 12px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--debt);
+  background: rgba(198, 40, 40, 0.07);
+  border: 1px solid rgba(198, 40, 40, 0.2);
+  border-radius: 8px;
+}
+.cancel-tx-reason { margin-bottom: 16px; }
+.cancel-tx-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 800; color: var(--brown-deep); }
+.cancel-tx-input,
+.cancel-tx-input:focus-visible {
+  width: 100%;
+  min-height: 72px;
+  padding: 8px 12px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--brown-deep);
+  background: #fffef9;
+  border: 1.5px solid rgba(200, 134, 63, 0.45);
+  border-radius: 10px;
+  outline: none;
+  resize: vertical;
+}
+.cancel-tx-hint { margin-top: 3px; font-size: 11px; color: var(--text-soft); }
+.cancel-tx-error { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--debt); }
+.cancel-tx-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.cancel-tx-back,
+.cancel-tx-confirm { padding: 9px 20px; font-size: 14px; border-radius: 10px; cursor: pointer; }
+.cancel-tx-back { font-weight: 700; color: #666; background: #f5f5f5; border: 1px solid #d9b980; }
+.cancel-tx-confirm {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  color: #b71c1c;
+  background: linear-gradient(180deg, #ffebee, #ef9a9a);
+  border: 1px solid rgba(198, 40, 40, 0.4);
+}
+.cancel-tx-confirm:disabled { color: #aaa; background: #f5f5f5; cursor: not-allowed; }

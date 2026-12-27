@@ -5,6 +5,7 @@ import type {
   TuitionBalance,
   TuitionMonthSummary,
   NewManualTransaction,
+  ManualTransactionEdit,
   AllBalancesSummary,
   MonthAggregate,
   UserProfile,
@@ -137,7 +138,7 @@ export async function addManualTransaction(tx: NewManualTransaction): Promise<Tx
 /** Update an existing manual transaction — goes through RPC for validation */
 export async function updateManualTransaction(
   id: string,
-  fields: Partial<Pick<NewManualTransaction, 'amount' | 'transactionDate' | 'billingMonth' | 'transactionType' | 'note'>>
+  fields: ManualTransactionEdit
 ): Promise<TxWithAuditNames> {
   const { data, error } = await supabase.rpc('update_manual_transaction', {
     p_transaction_id:   id,

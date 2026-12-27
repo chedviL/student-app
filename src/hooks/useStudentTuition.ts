@@ -8,13 +8,14 @@ import {
   cancelTransaction,
   setStudentCurrency,
   setAlumniCurrency,
+  type TxWithAuditNames,
 } from '../api/tuitionApi';
 import { loadErrorMessage } from '../utils/dbErrors';
 import type {
   TuitionBalance,
   TuitionMonthSummary,
-  TuitionTransaction,
   NewManualTransaction,
+  ManualTransactionEdit,
   TuitionCurrency,
 } from '../types/tuition';
 
@@ -51,7 +52,7 @@ export function useStudentTuition(studentId: string, isAlumni = false) {
 
   const editTransaction = useCallback(async (
     id: string,
-    fields: Partial<Pick<NewManualTransaction, 'amount' | 'transactionDate' | 'billingMonth' | 'transactionType' | 'note'>>
+    fields: ManualTransactionEdit
   ) => {
     await updateManualTransaction(id, fields);
     await load();
@@ -75,16 +76,14 @@ export function useStudentTuition(studentId: string, isAlumni = false) {
   return { balance, history, loading, error, refresh: load, addTransaction, editTransaction, cancelTx, updateCurrency };
 }
 
-export function useMonthTransactions(studentId: string, billingMonth: string | null) {
-  const [transactions, setTransactions] = useState<TuitionTransaction[]>([]);
-  const [loading, setLoading] = useState(false);
+/** Transactions of one month. Used by a component that is mounted when the month is opened. */
+export function useMonthTransactions(studentId: string, billingMonth: string) {
+  const [transactions, setTransactions] = useState<TxWithAuditNames[]>([]);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
   useEffect(() => {
-    if (!billingMonth) { setTransactions([]); return; }
-    let active = true; // an answer that arrives after another month was opened is dropped
-    setLoading(true);
-    setError('');
+    let active = true; // an answer that arrives after the month was closed is dropped
     getMonthTransactions(studentId, billingMonth)
       .then((list) => { if (active) setTransactions(list); })
       .catch((e) => { if (active) setError(loadErrorMessage(e)); })

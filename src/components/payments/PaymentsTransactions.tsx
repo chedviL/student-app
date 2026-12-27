@@ -3,7 +3,7 @@ import { getAllTransactions } from '../../api/tuitionApi';
 import { CancelledTag } from './CancelledTag';
 import { matchesWords } from '../../utils/searchHelpers';
 import type { TxWithPerson } from '../../api/tuitionApi';
-import { fmtDate, txTypeLabel } from '../tuition/TuitionSection';
+import { fmtDate, txTypeLabel } from '../../utils/tuitionFormat';
 import type { TransactionType } from '../../types/tuition';
 import type { Student } from '../../types/student';
 import { SkeletonTable } from '../common/Skeleton';

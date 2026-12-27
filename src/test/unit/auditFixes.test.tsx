@@ -64,7 +64,7 @@ import { getAllTransactions, getMonthAggregates, getStudentBalance, setAlumniCur
 import { diffStudent } from '../../utils/studentHelpers';
 import { isFreeOfCharge, normalizePrice, signedAmount } from '../../utils/tuitionRules';
 import { dbErrorMessage } from '../../utils/dbErrors';
-import { firstOfMonth } from '../../components/tuition/TuitionSection';
+import { firstOfMonth } from '../../utils/tuitionFormat';
 
 vi.mock('../../context/ToastContext', () => ({ useToast: () => ({ success: vi.fn(), error: vi.fn() }) }));
 
