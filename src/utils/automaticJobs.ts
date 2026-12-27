@@ -1,8 +1,8 @@
-export type AutomaticJob = "billing" | "ages";
+export type AutomaticJob = 'billing' | 'ages';
 export interface MissedJob { job: AutomaticJob; month: string } // month: YYYY-MM-01
 
 // the system's first charged month; nothing before it is expected
-const FIRST_BILLING_MONTH = "2026-08-01";
+const FIRST_BILLING_MONTH = '2026-08-01';
 const BILLING_MONTHS_BACK = 6;
 
 const monthIso = (year: number, month: number) => new Date(Date.UTC(year, month, 1)).toISOString().slice(0, 10);
@@ -29,6 +29,6 @@ export function expectedAgeMonth(now: Date): string {
 }
 
 export function missedJobText({ job, month }: MissedJob): string {
-  const label = new Intl.DateTimeFormat("he-IL", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}T12:00:00Z`));
-  return job === "billing" ? `החיוב החודשי של ${label} לא בוצע` : `עדכון הגילאים של ${label} לא בוצע`;
+  const label = new Intl.DateTimeFormat('he-IL', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${month}T12:00:00Z`));
+  return job === 'billing' ? `החיוב החודשי של ${label} לא בוצע` : `עדכון הגילאים של ${label} לא בוצע`;
 }

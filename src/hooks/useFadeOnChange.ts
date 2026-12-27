@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from 'react';
 
 /**
  * Gives a container a short fade whenever `signature` changes (filter, sort,
@@ -16,11 +16,11 @@ export function useFadeOnChange<T extends HTMLElement>(signature: string) {
       return;
     }
     const el = ref.current;
-    if (!el || typeof el.animate !== "function") return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || typeof el.animate !== 'function') return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     el.animate(
       [{ opacity: 0.35 }, { opacity: 1 }],
-      { duration: 180, easing: "ease-out" },
+      { duration: 180, easing: 'ease-out' },
     );
   }, [signature]);
 

@@ -4,15 +4,15 @@
  * noted before the client is created. Kept for the tab, so a refresh does not skip the
  * screen; the "view:" prefix means it is cleared on logout.
  */
-const KEY = "view:choose-password";
+const KEY = 'view:choose-password';
 
 export function notePasswordLink(hash: string = window.location.hash): void {
-  if (!/(^#|&)type=(invite|recovery)(&|$)/.test(hash) || !hash.includes("access_token=")) return;
-  try { sessionStorage.setItem(KEY, "1"); } catch { /* storage unavailable */ }
+  if (!/(^#|&)type=(invite|recovery)(&|$)/.test(hash) || !hash.includes('access_token=')) return;
+  try { sessionStorage.setItem(KEY, '1'); } catch { /* storage unavailable */ }
 }
 
 export function mustChoosePassword(): boolean {
-  try { return sessionStorage.getItem(KEY) === "1"; } catch { return false; }
+  try { return sessionStorage.getItem(KEY) === '1'; } catch { return false; }
 }
 
 export function passwordChosen(): void {

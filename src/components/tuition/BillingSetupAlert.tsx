@@ -1,22 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
-import { createPortal } from "react-dom";
-import { Link } from "react-router-dom";
-import { AlertTriangle } from "lucide-react";
-import type { Student } from "../../types/student";
-import { useStudents } from "../../context/StudentsContext";
-import { useAuth } from "../../context/AuthContext";
-import { useDialog } from "../../hooks/useDialog";
-import { BILLING_GAP_LABEL, billingGaps, type BillingGap } from "../../utils/billingSetup";
-import { useMissedJobs } from "../../hooks/useMissedJobs";
-import { missedJobText, type MissedJob } from "../../utils/automaticJobs";
-import "./BillingSetupAlert.css";
+import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { Link } from 'react-router-dom';
+import { AlertTriangle } from 'lucide-react';
+import type { Student } from '../../types/student';
+import { useStudents } from '../../context/StudentsContext';
+import { useAuth } from '../../context/AuthContext';
+import { useDialog } from '../../hooks/useDialog';
+import { BILLING_GAP_LABEL, billingGaps, type BillingGap } from '../../utils/billingSetup';
+import { useMissedJobs } from '../../hooks/useMissedJobs';
+import { missedJobText, type MissedJob } from '../../utils/automaticJobs';
+import './BillingSetupAlert.css';
 
-const SEEN_KEY = "billingSetupAlertSeen:";
+const SEEN_KEY = 'billingSetupAlertSeen:';
 function wasShown(userId: string): boolean {
-  try { return sessionStorage.getItem(SEEN_KEY + userId) === "1"; } catch { return false; }
+  try { return sessionStorage.getItem(SEEN_KEY + userId) === '1'; } catch { return false; }
 }
 function markShown(userId: string) {
-  try { sessionStorage.setItem(SEEN_KEY + userId, "1"); } catch { /* storage unavailable */ }
+  try { sessionStorage.setItem(SEEN_KEY + userId, '1'); } catch { /* storage unavailable */ }
 }
 
 interface Row { student: Student; gaps: BillingGap[] }
@@ -41,9 +41,9 @@ function AlertForUser({ userId }: { userId: string }) {
   );
   const jobs = useMissedJobs();
   // a newly missed job opens the dialog again, even if it was already shown in this session
-  const jobsKey = `${userId}:${jobs.map((m) => m.job + m.month).join(",")}`;
+  const jobsKey = `${userId}:${jobs.map((m) => m.job + m.month).join(',')}`;
   const [auto, setAuto] = useState(() => !wasShown(userId));
-  const [closedJobs, setClosedJobs] = useState("");
+  const [closedJobs, setClosedJobs] = useState('');
   const [manual, setManual] = useState(false);
   const count = rows.length + jobs.length;
   const autoRows = auto && !loading && rows.length > 0;
@@ -61,9 +61,9 @@ function AlertForUser({ userId }: { userId: string }) {
   if (count === 0) return null;
 
   const label = [
-    jobs.length > 0 ? "פעולה אוטומטית לא בוצעה" : "",
-    rows.length > 0 ? `ל-${rows.length} תלמידים חסרים פרטי גבייה` : "",
-  ].filter(Boolean).join(". ");
+    jobs.length > 0 ? 'פעולה אוטומטית לא בוצעה' : '',
+    rows.length > 0 ? `ל-${rows.length} תלמידים חסרים פרטי גבייה` : '',
+  ].filter(Boolean).join('. ');
   const close = () => { setManual(false); setAuto(false); setOpened(false); setClosedJobs(jobsKey); };
   return (
     <>
@@ -78,7 +78,7 @@ function AlertForUser({ userId }: { userId: string }) {
 
 function AlertDialog({ rows, jobs, onClose }: { rows: Row[]; jobs: MissedJob[]; onClose: () => void }) {
   const ref = useDialog<HTMLDivElement>(onClose);
-  const title = jobs.length > 0 ? "דורש טיפול" : "תלמידים שחסרים להם פרטי גבייה";
+  const title = jobs.length > 0 ? 'דורש טיפול' : 'תלמידים שחסרים להם פרטי גבייה';
 
   return (
     <div className="billing-alert-backdrop" onClick={onClose}>
@@ -92,17 +92,17 @@ function AlertDialog({ rows, jobs, onClose }: { rows: Row[]; jobs: MissedJob[]; 
             </ul>
             <p className="billing-alert-hint">
               יש לפנות למי שמטפל במערכת.
-              {jobs.some((m) => m.job === "billing") && " לא להוסיף חיובים ידנית, כדי שלא ייווצר חיוב כפול."}
+              {jobs.some((m) => m.job === 'billing') && ' לא להוסיף חיובים ידנית, כדי שלא ייווצר חיוב כפול.'}
             </p>
           </>
         )}
         {rows.length > 0 && <>
-        <h4 className="billing-alert-group">{jobs.length > 0 ? "תלמידים שחסרים להם פרטי גבייה, ולא יחויבו" : "לא יחויבו בחיוב החודשי"} ({rows.length})</h4>
+        <h4 className="billing-alert-group">{jobs.length > 0 ? 'תלמידים שחסרים להם פרטי גבייה, ולא יחויבו' : 'לא יחויבו בחיוב החודשי'} ({rows.length})</h4>
         <ul className="billing-alert-list">
           {rows.map(({ student: s, gaps }) => (
             <li key={s.id}>
               <Link to={`/student/${encodeURIComponent(s.passportOrId || s.id)}`} onClick={onClose}>{s.lastName} {s.firstName}</Link>
-              <span>חסר: {gaps.map((g) => BILLING_GAP_LABEL[g]).join(", ")}</span>
+              <span>חסר: {gaps.map((g) => BILLING_GAP_LABEL[g]).join(', ')}</span>
             </li>
           ))}
         </ul>

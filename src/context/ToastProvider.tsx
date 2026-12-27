@@ -1,10 +1,10 @@
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "framer-motion";
-import { CheckCircle2, AlertCircle, X } from "lucide-react";
-import { ToastContext, type ToastApi } from "./ToastContext";
-import "./ToastProvider.css";
+import { useCallback, useMemo, useRef, useState, type ReactNode } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
+import { CheckCircle2, AlertCircle, X } from 'lucide-react';
+import { ToastContext, type ToastApi } from './ToastContext';
+import './ToastProvider.css';
 
-type ToastKind = "success" | "error";
+type ToastKind = 'success' | 'error';
 interface ToastItem { id: number; kind: ToastKind; text: string }
 
 /** One consistent "saved ✓ / failed ✗" notice at the bottom of the screen. */
@@ -19,12 +19,12 @@ export function ToastProvider({ children }: { children: ReactNode }) {
   const push = useCallback((kind: ToastKind, text: string) => {
     const id = ++seq.current;
     setItems((prev) => [...prev.slice(-2), { id, kind, text }]);
-    window.setTimeout(() => dismiss(id), kind === "error" ? 6000 : 2800);
+    window.setTimeout(() => dismiss(id), kind === 'error' ? 6000 : 2800);
   }, [dismiss]);
 
   const api = useMemo<ToastApi>(() => ({
-    success: (text) => push("success", text),
-    error: (text) => push("error", text),
+    success: (text) => push('success', text),
+    error: (text) => push('error', text),
   }), [push]);
 
   return (
@@ -37,13 +37,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={t.id}
               layout
               className={`toast toast--${t.kind}`}
-              role={t.kind === "error" ? "alert" : "status"}
+              role={t.kind === 'error' ? 'alert' : 'status'}
               initial={{ opacity: 0, y: 16, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 8, scale: 0.98 }}
               transition={{ duration: 0.18 }}
             >
-              {t.kind === "success" ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
+              {t.kind === 'success' ? <CheckCircle2 size={18} /> : <AlertCircle size={18} />}
               <span className="toast-text">{t.text}</span>
               <button type="button" className="toast-close" onClick={() => dismiss(t.id)} aria-label="סגירה">
                 <X size={14} />

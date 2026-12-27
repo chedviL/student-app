@@ -1,6 +1,6 @@
-import { lazy, type ComponentType } from "react";
+import { lazy, type ComponentType } from 'react';
 
-const KEY = "chunk-reload-at";
+const KEY = 'chunk-reload-at';
 
 /** Reload at most once a minute, so a real outage never turns into a reload loop. */
 export function mayReload(now: number = Date.now()): boolean {

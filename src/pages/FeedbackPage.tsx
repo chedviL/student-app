@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { Bug, Lightbulb, MessageSquare, Send, CheckCircle2, Mail } from "lucide-react";
-import { useAuth } from "../context/AuthContext";
-import { getMyProfile } from "../api/tuitionApi";
+import { useEffect, useState } from 'react';
+import type { FormEvent } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { Bug, Lightbulb, MessageSquare, Send, CheckCircle2, Mail } from 'lucide-react';
+import { useAuth } from '../context/AuthContext';
+import { getMyProfile } from '../api/tuitionApi';
 import {
   sendFeedback,
   buildMailtoLink,
@@ -11,34 +11,34 @@ import {
   FEEDBACK_EMAIL,
   type FeedbackType,
   type FeedbackPayload,
-} from "../api/feedbackApi";
-import { AttachmentsField } from "../components/feedback/AttachmentsField";
-import { useAttachments } from "../hooks/useAttachments";
-import "./FeedbackPage.css";
+} from '../api/feedbackApi';
+import { AttachmentsField } from '../components/feedback/AttachmentsField';
+import { useAttachments } from '../hooks/useAttachments';
+import './FeedbackPage.css';
 
 const TYPES: { value: FeedbackType; label: string; hint: string; icon: typeof Bug }[] = [
-  { value: "bug", label: "דיווח על תקלה", hint: "משהו לא עובד כמו שצריך", icon: Bug },
-  { value: "improvement", label: "בקשה לשיפור", hint: "רעיון או תוספת שתעזור לעבודה", icon: Lightbulb },
-  { value: "other", label: "אחר", hint: "כל הערה או שאלה אחרת", icon: MessageSquare },
+  { value: 'bug', label: 'דיווח על תקלה', hint: 'משהו לא עובד כמו שצריך', icon: Bug },
+  { value: 'improvement', label: 'בקשה לשיפור', hint: 'רעיון או תוספת שתעזור לעבודה', icon: Lightbulb },
+  { value: 'other', label: 'אחר', hint: 'כל הערה או שאלה אחרת', icon: MessageSquare },
 ];
 
 const PAGE_NAMES: Record<string, string> = {
-  "/": "בית",
-  "/search": "חיפוש",
-  "/database": "מסד נתונים",
-  "/edit": "עריכה",
-  "/alumni": "בוגרים",
-  "/payments": "תשלומים",
-  "/engaged": "מאורסים",
-  "/ai": "עוזר AI",
+  '/': 'בית',
+  '/search': 'חיפוש',
+  '/database': 'מסד נתונים',
+  '/edit': 'עריכה',
+  '/alumni': 'בוגרים',
+  '/payments': 'תשלומים',
+  '/engaged': 'מאורסים',
+  '/ai': 'עוזר AI',
 };
 
 function describePage(path: string): string {
-  if (!path) return "";
+  if (!path) return '';
   if (PAGE_NAMES[path]) return `${PAGE_NAMES[path]} (${path})`;
-  if (path.startsWith("/student/") && path.endsWith("/tuition")) return `שכר לימוד (${path})`;
-  if (path.startsWith("/student/")) return `כרטיס תלמיד (${path})`;
-  if (path.startsWith("/alumni/")) return `כרטיס בוגר (${path})`;
+  if (path.startsWith('/student/') && path.endsWith('/tuition')) return `שכר לימוד (${path})`;
+  if (path.startsWith('/student/')) return `כרטיס תלמיד (${path})`;
+  if (path.startsWith('/alumni/')) return `כרטיס בוגר (${path})`;
   return path;
 }
 
@@ -46,23 +46,23 @@ export default function FeedbackPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const fromPage = (location.state as { from?: string } | null)?.from ?? "";
+  const fromPage = (location.state as { from?: string } | null)?.from ?? '';
 
-  const [type, setType] = useState<FeedbackType>("bug");
-  const [title, setTitle] = useState("");
-  const [description, setDescription] = useState("");
+  const [type, setType] = useState<FeedbackType>('bug');
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
   const [page, setPage] = useState(describePage(fromPage));
-  const [name, setName] = useState("");
+  const [name, setName] = useState('');
   const [sending, setSending] = useState(false);
-  const [error, setError] = useState("");
-  const [stage, setStage] = useState<"" | "upload" | "send">("");
+  const [error, setError] = useState('');
+  const [stage, setStage] = useState<'' | 'upload' | 'send'>('');
   const [sent, setSent] = useState(false);
   const [uploadFailed, setUploadFailed] = useState(false);
 
   const attachments = useAttachments(() => setUploadFailed(false));
 
   useEffect(() => {
-    getMyProfile().then((p) => { if (p) setName((n) => n || p.displayName || ""); }).catch(() => {});
+    getMyProfile().then((p) => { if (p) setName((n) => n || p.displayName || ''); }).catch(() => {});
   }, []);
 
   const payload: FeedbackPayload = {
@@ -76,17 +76,17 @@ export default function FeedbackPage() {
 
   async function submit(withFiles: boolean) {
     if (!payload.title || !payload.description) {
-      setError("יש למלא כותרת ותיאור.");
+      setError('יש למלא כותרת ותיאור.');
       return;
     }
-    setError("");
+    setError('');
     setUploadFailed(false);
     setSending(true);
     try {
       let uploaded;
       if (withFiles && attachments.files.length) {
-        if (!user?.id) throw new Error("כדי לצרף קבצים צריך להיות מחובר/ת.");
-        setStage("upload");
+        if (!user?.id) throw new Error('כדי לצרף קבצים צריך להיות מחובר/ת.');
+        setStage('upload');
         try {
           uploaded = await uploadAttachments(attachments.files, user.id);
         } catch (err) {
@@ -94,14 +94,14 @@ export default function FeedbackPage() {
           throw err;
         }
       }
-      setStage("send");
+      setStage('send');
       await sendFeedback({ ...payload, attachments: uploaded });
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "השליחה נכשלה.");
+      setError(err instanceof Error ? err.message : 'השליחה נכשלה.');
     } finally {
       setSending(false);
-      setStage("");
+      setStage('');
     }
   }
 
@@ -111,9 +111,9 @@ export default function FeedbackPage() {
   }
 
   function resetForm() {
-    setTitle("");
-    setDescription("");
-    setType("bug");
+    setTitle('');
+    setDescription('');
+    setType('bug');
     setSent(false);
     attachments.clear();
   }
@@ -127,7 +127,7 @@ export default function FeedbackPage() {
           <p>הפנייה התקבלה ותטופל בהקדם.</p>
           <div className="feedback-success-actions">
             <button className="feedback-btn" onClick={resetForm}>שליחת פנייה נוספת</button>
-            <button className="feedback-btn secondary" onClick={() => navigate(fromPage || "/")}>חזרה</button>
+            <button className="feedback-btn secondary" onClick={() => navigate(fromPage || '/')}>חזרה</button>
           </div>
         </div>
       </div>
@@ -150,7 +150,7 @@ export default function FeedbackPage() {
                 key={value}
                 role="radio"
                 aria-checked={type === value}
-                className={`feedback-type${type === value ? " selected" : ""}`}
+                className={`feedback-type${type === value ? ' selected' : ''}`}
                 onClick={() => setType(value)}
               >
                 <Icon size={22} />
@@ -166,7 +166,7 @@ export default function FeedbackPage() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               maxLength={120}
-              placeholder={type === "bug" ? "לדוגמה: כפתור השמירה בעריכה לא מגיב" : "תיאור קצר של הבקשה"}
+              placeholder={type === 'bug' ? 'לדוגמה: כפתור השמירה בעריכה לא מגיב' : 'תיאור קצר של הבקשה'}
               required
             />
           </label>
@@ -179,9 +179,9 @@ export default function FeedbackPage() {
               rows={7}
               maxLength={5000}
               placeholder={
-                type === "bug"
-                  ? "מה עשיתם? מה ציפיתם שיקרה? מה קרה בפועל? אם הופיעה הודעת שגיאה — העתיקו אותה לכאן."
-                  : "תארו מה הייתם רוצים שיתווסף או ישתנה, ולמה זה יעזור."
+                type === 'bug'
+                  ? 'מה עשיתם? מה ציפיתם שיקרה? מה קרה בפועל? אם הופיעה הודעת שגיאה — העתיקו אותה לכאן.'
+                  : 'תארו מה הייתם רוצים שיתווסף או ישתנה, ולמה זה יעזור.'
               }
               required
             />
@@ -202,12 +202,12 @@ export default function FeedbackPage() {
 
           {error && (
             <div className="feedback-error" role="alert">
-              {error}{" "}
+              {error}{' '}
               {uploadFailed && (
                 <button type="button" className="feedback-link-btn" onClick={() => submit(false)} disabled={sending}>
                   לשלוח בלי הקבצים
                 </button>
-              )}{" "}
+              )}{' '}
               {payload.title && payload.description && (
                 <a href={buildMailtoLink(payload)}>שליחה דרך תוכנת המייל</a>
               )}
@@ -216,7 +216,7 @@ export default function FeedbackPage() {
 
           <button type="submit" className="feedback-btn feedback-submit" disabled={sending}>
             <Send size={18} />
-            {stage === "upload" ? "מעלה קבצים..." : sending ? "שולח..." : "שליחת הפנייה"}
+            {stage === 'upload' ? 'מעלה קבצים...' : sending ? 'שולח...' : 'שליחת הפנייה'}
           </button>
 
           <p className="feedback-alt">
