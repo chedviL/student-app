@@ -57,11 +57,12 @@ const updateLocal = vi.fn((u: Student) => { students = students.map((s) => (s.id
 vi.mock('../../context/StudentsContext', () => ({ useStudents: () => ({ students, loading: false, error: '', updateLocal }) }));
 
 import EditPage, { EditForm } from '../../pages/EditPage';
+import PaymentsStudentsTable from '../../components/payments/PaymentsStudentsTable';
 import TuitionPage from '../../pages/TuitionPage';
 import { updateStudent, mapToRow } from '../../api/studentsApi';
 import { getAllTransactions, getMonthAggregates, getStudentBalance, setAlumniCurrency, setStudentCurrency } from '../../api/tuitionApi';
 import { diffStudent } from '../../utils/studentHelpers';
-import { normalizePrice, signedAmount } from '../../utils/tuitionRules';
+import { isFreeOfCharge, normalizePrice, signedAmount } from '../../utils/tuitionRules';
 import { dbErrorMessage } from '../../utils/dbErrors';
 import { firstOfMonth } from '../../components/tuition/TuitionSection';
 
@@ -196,6 +197,11 @@ describe('small rules', () => {
     expect(normalizePrice('0')).toBe('0');
     expect(normalizePrice('')).toBe('');
     for (const bad of ['700$', '-5', '1,4', 'אלף']) expect(() => normalizePrice(bad)).toThrow();
+  });
+  it('a price of 0 is never marked as needing attention', () => {
+    expect(['0', ' 0 ', '0.0', '', null, '700'].map(isFreeOfCharge)).toEqual([true, true, true, false, false, false]);
+    render(<MemoryRouter><PaymentsStudentsTable balances={[]} students={[mk('1', { tuition: '0', tuitionCurrency: null }), mk('2', { tuition: '700', tuitionCurrency: null })]} /></MemoryRouter>);
+    expect(screen.getAllByText('דורש טיפול', { selector: 'span' })).toHaveLength(1);
   });
   it('sign of a manual transaction', () => {
     expect([signedAmount('manual_charge', 50), signedAmount('manual_payment', -50), signedAmount('adjustment', -50)]).toEqual([-50, 50, -50]);

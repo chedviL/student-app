@@ -15,6 +15,12 @@ export function normalizePrice(value: string): string {
   return v;
 }
 
+/** A price of 0 is deliberate: the student does not pay, and nothing about him needs attention. */
+export function isFreeOfCharge(price: string | null | undefined): boolean {
+  const v = String(price ?? '').trim();
+  return v !== '' && Number(v) === 0;
+}
+
 /** Signed amount for a manual transaction. An adjustment keeps the sign that was typed. */
 export function signedAmount(type: string, amount: number): number {
   if (type === 'manual_charge') return -Math.abs(amount);

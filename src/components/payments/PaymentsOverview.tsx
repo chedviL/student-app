@@ -7,6 +7,7 @@ import type { TxWithPerson } from '../../api/tuitionApi';
 import { fmtDate, txTypeLabel } from '../tuition/TuitionSection';
 import type { TuitionBalance } from '../../types/tuition';
 import type { Student } from '../../types/student';
+import { isFreeOfCharge } from '../../utils/tuitionRules';
 import ManualPaymentModal from './ManualPaymentModal';
 import { SkeletonTable } from '../common/Skeleton';
 
@@ -77,6 +78,7 @@ export default function PaymentsOverview({
   const money = (n: number, sym: string) => `${Math.abs(n).toLocaleString('he-IL')} ${sym}`;
 
   const needsAttention = students.filter((s) => {
+    if (isFreeOfCharge(s.tuition)) return false;
     if (!s.tuitionCurrency) return true;
     const tuitionNum = parseFloat(s.tuition);
     if (tuitionNum > 0 && !s.tuitionStartDate) return true;
@@ -86,7 +88,7 @@ export default function PaymentsOverview({
   const noCurrencyIds = new Set(balances.filter((b) => b.status === 'no_currency').map((b) => b.studentId));
   const attentionSet = new Set([
     ...needsAttention.map((s) => s.id),
-    ...students.filter((s) => noCurrencyIds.has(s.id)).map((s) => s.id),
+    ...students.filter((s) => noCurrencyIds.has(s.id) && !isFreeOfCharge(s.tuition)).map((s) => s.id),
   ]);
   const attentionStudents = students.filter((s) => attentionSet.has(s.id));
 

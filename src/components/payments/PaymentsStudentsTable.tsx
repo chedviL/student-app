@@ -8,6 +8,7 @@ import { updateStudent } from '../../api/studentsApi';
 import { useStudents } from '../../context/StudentsContext';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { useToast } from '../../context/ToastContext';
+import { isFreeOfCharge } from '../../utils/tuitionRules';
 import { RankSelect } from '../tuition/RankSelect';
 import { useFadeOnChange } from '../../hooks/useFadeOnChange';
 
@@ -21,10 +22,11 @@ function statusBadge(balance: TuitionBalance | undefined, student: Student, stat
   if (!balance && student.tuitionCurrency && state !== 'ready') {
     return <span style={{ fontSize: 12, color: '#8b6544' }}>{state === 'loading' ? '...' : 'לא נטען'}</span>;
   }
-  if (!balance || balance.status === 'no_currency' || !student.tuitionCurrency) {
+  const unset = !balance || balance.status === 'no_currency' || !student.tuitionCurrency;
+  if (unset && !isFreeOfCharge(student.tuition)) {
     return <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: '#fff3e0', color: '#e65100' }}>דורש טיפול</span>;
   }
-  if (balance.currentBalance < 0) {
+  if (balance && balance.currentBalance < 0) {
     return <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: '#ffebee', color: '#c62828' }}>חייב</span>;
   }
   return <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: '#e8f5e9', color: '#2e7d32' }}>תקין</span>;
@@ -111,7 +113,7 @@ export default function PaymentsStudentsTable({
       const bal = balanceMap.get(s.id);
       if (filterStatus === 'debt') return bal && bal.currentBalance < 0;
       if (filterStatus === 'ok') return bal && bal.currentBalance >= 0 && bal.status !== 'no_currency';
-      if (filterStatus === 'attention') return !s.tuitionCurrency || (bal && bal.status === 'no_currency');
+      if (filterStatus === 'attention') return !isFreeOfCharge(s.tuition) && (!s.tuitionCurrency || (bal && bal.status === 'no_currency'));
       return true;
     });
 
