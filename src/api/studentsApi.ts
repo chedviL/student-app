@@ -4,14 +4,13 @@ import { dbErrorMessage } from '../utils/dbErrors';
 import { normalizePrice } from '../utils/tuitionRules';
 import { assertCurrencyChangeSafe } from './currencyGuard';
 
-// ממפה שמות עמודות מ-Supabase (snake_case) לממשק TypeScript (camelCase)
-
-// מחרוזת בטוחה — שומר אפסים מובילים (חשוב למספרי טלפון)
+/** Always text, so a phone number keeps its first zero */
 function s(val: unknown): string {
   if (val === null || val === undefined) return '';
   return String(val);
 }
 
+/** Database row (snake_case) → Student (camelCase) */
 export function mapRow(row: Record<string, unknown>): Student {
   return {
     id: s(row.id),
@@ -62,18 +61,17 @@ export function mapRow(row: Record<string, unknown>): Student {
   };
 }
 
-// ממפה מ-TypeScript (camelCase) חזרה ל-Supabase (snake_case)
-//
-// ⚠️ חשוב — עדכון חלקי (PATCH):
-// שדה שלא נשלח (undefined) חייב להיות *מושמט* מהשורה, ולא להפוך ל-NULL.
-// בעבר היה כאן `tuition_start_date: student.tuitionStartDate ?? null`,
-// וכל עדכון חלקי (עריכה קבוצתית, עריכת שכ"ל במסך תשלומים וכו') מחק
-// את תאריך תחילת הגבייה — והתלמיד הפסיק לקבל חיוב חודשי.
-//
-// כללים:
-//   undefined → המפתח לא נשלח כלל (העמודה ב-DB לא משתנה)
-//   tuitionStartDate === "" → null (ניקוי מפורש מטופס שמציג את השדה;
-//     ה-DB חוסם ניקוי כזה למשתמשי האפליקציה — ראו migration v5)
+/**
+ * Student (camelCase) → database row (snake_case).
+ *
+ * Important for partial updates: a field that was not sent (undefined) must be
+ * left out of the row and never become NULL. It once did, and every partial
+ * update (group edit, a price change) erased the billing start date, so the
+ * student stopped being charged.
+ *
+ * An empty start date is sent as NULL: a form that shows the field was cleared
+ * (the database refuses it for office users, see migration v5).
+ */
 export function mapToRow(student: Partial<Student>): Record<string, unknown> {
   const row: Record<string, unknown> = {
     first_name: student.firstName,
@@ -126,14 +124,13 @@ export function mapToRow(student: Partial<Student>): Record<string, unknown> {
     religion: student.religion,
     religion_studies: student.religionStudies,
   };
-  // הסרת מפתחות undefined — הגנה מפורשת שאינה תלויה בהתנהגות JSON.stringify
+  // removed here on purpose, not left to the way JSON treats undefined
   for (const key of Object.keys(row)) {
     if (row[key] === undefined) delete row[key];
   }
   return row;
 }
 
-// קריאת כל התלמידים
 export async function getStudents(): Promise<Student[]> {
   const { data, error } = await supabase
     .from('students')
@@ -148,7 +145,6 @@ function withCleanPrice<T extends Partial<Student>>(student: T): T {
   return student.tuition === undefined ? student : { ...student, tuition: normalizePrice(student.tuition) };
 }
 
-// הוספת תלמיד חדש
 export async function createStudent(student: Omit<Student, 'id'>): Promise<Student> {
   const { data, error } = await supabase
     .from('students')
@@ -160,7 +156,7 @@ export async function createStudent(student: Omit<Student, 'id'>): Promise<Stude
   return mapRow(data);
 }
 
-// עדכון תלמיד קיים
+/** Updates only the fields that were sent */
 export async function updateStudent(id: string, student: Partial<Student>): Promise<Student> {
   const row = mapToRow(withCleanPrice(student));
   if (Object.keys(row).length === 0) {

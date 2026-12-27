@@ -13,8 +13,6 @@ import type {
   UserProfile,
 } from '../types/tuition';
 
-// ── mappers ──────────────────────────────────────────────────────────────────
-
 function mapTransaction(row: Record<string, unknown>): TuitionTransaction {
   return {
     id: String(row.id),
@@ -54,8 +52,6 @@ function mapMonthSummary(row: Record<string, unknown>): TuitionMonthSummary {
     currency: row.currency as TuitionMonthSummary['currency'],
   };
 }
-
-// ── public API ───────────────────────────────────────────────────────────────
 
 /** Current balance for a single student */
 export async function getStudentBalance(studentId: string): Promise<TuitionBalance | null> {

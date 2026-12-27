@@ -28,15 +28,14 @@ export default function HomePage() {
   const [tabHidden, setTabHidden] = useState(() => document.hidden);
   const touchStartX = useRef<number | null>(null);
 
-  // לא מחליפים תמונות כשהלשונית מוסתרת
+  // the pictures do not change while the tab is hidden
   useEffect(() => {
     const onVis = () => setTabHidden(document.hidden);
     document.addEventListener('visibilitychange', onVis);
     return () => document.removeEventListener('visibilitychange', onVis);
   }, []);
 
-  // התמונה הראשונה נטענת מיד; את השאר טוענים ברקע רק אחרי שהדף מוכן,
-  // כדי שלא יתחרו על רוחב הפס עם הטעינה הראשונית
+  // the first picture loads at once, the others only after the page is ready
   useEffect(() => {
     const preload = () =>
       slides.slice(1).forEach((src) => {
@@ -48,7 +47,7 @@ export default function HomePage() {
     return () => window.clearTimeout(t);
   }, []);
 
-  // כל תמונה מוצגת 5 שניות מלאות
+  // every picture is shown for 5 full seconds
   useEffect(() => {
     if (paused || tabHidden) return;
     const timer = window.setTimeout(() => {
@@ -58,7 +57,7 @@ export default function HomePage() {
     return () => window.clearTimeout(timer);
   }, [current, paused, tabHidden]);
 
-  // החלקה בטלפון (RTL: החלקה שמאלה = התמונה הבאה)
+  // swiping on a phone
   const onTouchStart = (e: React.TouchEvent) => {
     touchStartX.current = e.touches[0].clientX;
   };
@@ -76,7 +75,6 @@ export default function HomePage() {
 
   return (
     <div className="home-page with-navbar">
-      {/* ── HERO ── */}
       <div
         className="home-hero"
         onMouseEnter={() => setPaused(true)}
@@ -125,7 +123,6 @@ export default function HomePage() {
         </div>
       </div>
 
-      {/* ── CONTENT ── */}
       <div className="home-content">
         <div className="home-cards">
           {[

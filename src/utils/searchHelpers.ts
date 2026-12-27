@@ -1,22 +1,18 @@
-/**
- * עזרי חיפוש וסינון לטבלאות התלמידים והבוגרים.
- * - חיפוש לפי מייל וטלפון (עמוד מסד הנתונים).
- * - המרת תאריך עזיבה לפורמט אחיד לצורך סינון ומיון (עמוד הבוגרים).
- */
+// Search and filter helpers for the tables of students and alumni
 
-/** ספרות בלבד, עם המרת קידומת בינלאומית 972 ל-0 (‎+972-50-… ⇐ 050…). */
+/** Digits only, with the international prefix 972 changed to 0 */
 export function phoneDigits(value: string | null | undefined): string {
   const d = String(value ?? '').replace(/\D/g, '');
   return d.startsWith('972') ? '0' + d.slice(3) : d;
 }
 
-/** האם הטקסט שהוקלד נראה כמו מספר טלפון (ספרות, רווחים, מקפים, +, סוגריים) עם 3 ספרות לפחות. */
+/** Does the typed text look like a phone number: digits, spaces, dashes, + and brackets, with at least 3 digits */
 export function looksLikePhone(query: string): boolean {
   const q = query.trim();
   return /^[\d\s\-+().]+$/.test(q) && q.replace(/\D/g, '').length >= 3;
 }
 
-/** האם אחד מהטלפונים מכיל את המספר שהוקלד (בלי תלות במקפים, רווחים או ‎+972). */
+/** Does one of the phones contain the typed number (dashes, spaces and +972 make no difference) */
 export function matchesPhone(query: string, phones: Array<string | null | undefined>): boolean {
   const q = phoneDigits(query);
   if (q.length < 3) return false;
@@ -26,16 +22,16 @@ export function matchesPhone(query: string, phones: Array<string | null | undefi
   });
 }
 
-/** האם המייל מכיל את הטקסט שהוקלד (בלי תלות באותיות גדולות/קטנות). */
+/** Does the email contain the typed text (upper and lower case are the same) */
 export function matchesEmail(word: string, email: string | null | undefined): boolean {
   const w = word.trim().toLowerCase();
   return w.length > 0 && String(email ?? '').toLowerCase().includes(w);
 }
 
 /**
- * ממיר תאריך שמגיע ממסד הנתונים או מאקסל לפורמט YYYY-MM-DD.
- * תומך ב: ISO (עם או בלי שעה), D.M.YYYY, D/M/YYYY (היום קודם, כמו במסד), ומספר סידורי של אקסל.
- * מחזיר "" כשאין תאריך או שלא ניתן לפענח.
+ * A date from the database or from Excel → YYYY-MM-DD.
+ * Reads ISO (with or without a time), D.M.YYYY, D/M/YYYY (day first) and Excel's serial number.
+ * Returns "" when there is no date or it cannot be read.
  */
 export function toIsoDate(value: string | null | undefined): string {
   const v = String(value ?? '').trim();
@@ -52,7 +48,7 @@ export function toIsoDate(value: string | null | undefined): string {
   return '';
 }
 
-/** האם התאריך נמצא בטווח (כולל הקצוות). טווח ריק בצד מסוים = ללא הגבלה. תאריך חסר לא עובר כשיש טווח. */
+/** Is the date in the range, both ends included. An empty end = no limit. A missing date is outside any range. */
 export function inDateRange(iso: string, from: string, to: string): boolean {
   if (!from && !to) return true;
   if (!iso) return false;
