@@ -1,5 +1,5 @@
 import { BrowserRouter, Route, Routes, useLocation, useNavigationType, Navigate, Outlet } from "react-router-dom";
-import { Suspense, useEffect, useLayoutEffect, useRef } from "react";
+import { Suspense, useState, useEffect, useLayoutEffect, useRef } from "react";
 import Navbar from "../components/common/Navbar";
 import Loading, { Splash } from "../components/common/Loading";
 import HomePage from "../pages/HomePage";
@@ -7,6 +7,7 @@ import LoginPage from "../pages/LoginPage";
 import ErrorBoundary from "../components/common/ErrorBoundary";
 import { lazyPage } from "../utils/lazyPage";
 import ProtectedRoute from "./ProtectedRoute";
+import { mustChoosePassword } from "../utils/passwordLink";
 import { useAuth } from "../context/AuthContext";
 
 const MAINTENANCE_MODE = false;
@@ -178,14 +179,15 @@ function AppLayout() {
 
 function AppRoutes() {
   const { session, loading } = useAuth();
+  // came from an invite or a password-reset link: choose a password before anything else
+  const [choosing, setChoosing] = useState(mustChoosePassword);
 
   if (loading) return <Splash />;
 
-  const hash = window.location.hash;
-  if (session && hash.includes("type=invite")) {
+  if (session && choosing) {
     return (
       <Suspense fallback={<Splash />}>
-        <SetPasswordPage />
+        <SetPasswordPage onDone={() => setChoosing(false)} />
       </Suspense>
     );
   }
