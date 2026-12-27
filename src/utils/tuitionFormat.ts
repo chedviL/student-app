@@ -19,6 +19,11 @@ export function fmtAmount(amount: number, currency: TuitionCurrency): string {
   return `${amount < 0 ? '-' : '+'}${abs} ${symbol}`;
 }
 
+/** For the payments tables: always with a sign, also for zero ("+0 ₪") */
+export function signedMoney(amount: number, symbol: string): string {
+  return `${amount < 0 ? '-' : '+'}${Math.abs(amount).toLocaleString('he-IL')} ${symbol}`;
+}
+
 /** "דצמבר 2026" */
 export function fmtMonthLabel(isoDate: string): string {
   return new Date(isoDate + 'T00:00:00').toLocaleDateString('he-IL', { month: 'long', year: 'numeric' });

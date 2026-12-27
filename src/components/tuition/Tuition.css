@@ -1,8 +1,5 @@
 /* Everything about one person's tuition: the window, the tuition page and the payment form */
 
-.amount-debt { color: var(--debt); }
-.amount-credit { color: var(--credit); }
-
 /* ===== Window ===== */
 
 .tuition-modal-backdrop {

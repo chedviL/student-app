@@ -42,6 +42,10 @@ input {
   font: inherit;
 }
 
+/* amounts of money: a debt in red, a credit in green */
+.amount-debt { color: var(--debt); }
+.amount-credit { color: var(--credit); }
+
 /* ===== General page shell ===== */
 
 .search-page {
