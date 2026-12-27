@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 import { getMonthAggregates, getAllTransactions } from '../../api/tuitionApi';
+import { CancelledTag } from './CancelledTag';
 import type { TxWithPerson } from '../../api/tuitionApi';
 import { fmtMonthLabel, fmtDate, txTypeLabel } from '../tuition/TuitionSection';
 import type { MonthAggregate } from '../../types/tuition';
@@ -52,14 +53,14 @@ function MonthDetail({ billingMonth }: { billingMonth: string }) {
         </thead>
         <tbody>
           {txs.map((tx) => (
-            <tr key={tx.id} style={{ borderBottom: '1px solid rgba(231,212,175,0.25)' }}>
+            <tr key={tx.id} style={{ opacity: tx.cancelledAt ? 0.55 : 1, borderBottom: '1px solid rgba(231,212,175,0.25)' }}>
               <td style={{ padding: '5px 8px', color: '#8b6544' }}>{fmtDate(tx.transactionDate)}</td>
               <td style={{ padding: '5px 8px', fontWeight: 600, color: '#4c2415' }}>
                 {tx.isAlumni && <AlumniBadge />}
                 {tx.studentName ?? tx.studentId}
               </td>
-              <td style={{ padding: '5px 8px', color: '#5a3420' }}>{txTypeLabel(tx.transactionType)}</td>
-              <td style={{ padding: '5px 8px', textAlign: 'left', fontWeight: 700, direction: 'ltr', color: tx.amount < 0 ? '#c62828' : '#2e7d32' }}>
+              <td style={{ padding: '5px 8px', color: '#5a3420' }}>{txTypeLabel(tx.transactionType)}{tx.cancelledAt && <CancelledTag reason={tx.cancellationReason} />}</td>
+              <td style={{ padding: '5px 8px', textAlign: 'left', fontWeight: 700, direction: 'ltr', textDecoration: tx.cancelledAt ? 'line-through' : undefined, color: tx.amount < 0 ? '#c62828' : '#2e7d32' }}>
                 {tx.amount < 0 ? '-' : '+'}{Math.abs(tx.amount).toLocaleString('he-IL')} {tx.currency === 'ILS' ? '₪' : '$'}
               </td>
               <td style={{ padding: '5px 8px', color: '#8b6544' }}>{tx.source === 'automatic' ? 'אוטומטי' : 'ידני'}</td>

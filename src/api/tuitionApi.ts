@@ -1,4 +1,5 @@
 import { supabase } from '../lib/supabaseClient';
+import { assertCurrencyChangeSafe } from './currencyGuard';
 import type {
   TuitionTransaction,
   TuitionBalance,
@@ -51,6 +52,24 @@ function mapMonthSummary(row: Record<string, unknown>): TuitionMonthSummary {
   };
 }
 
+/**
+ * The API returns at most 1000 rows per request and drops the rest without an
+ * error, so anything that can grow past that is read page by page.
+ * `page` must sort by a unique key, otherwise rows can repeat or go missing.
+ */
+const PAGE_SIZE = 1000;
+export async function fetchAllRows(
+  page: (from: number, to: number) => PromiseLike<{ data: unknown[] | null; error: { message: string } | null }>
+): Promise<Record<string, unknown>[]> {
+  const all: Record<string, unknown>[] = [];
+  for (let from = 0; ; from += PAGE_SIZE) {
+    const { data, error } = await page(from, from + PAGE_SIZE - 1);
+    if (error) throw new Error(error.message);
+    all.push(...((data ?? []) as Record<string, unknown>[]));
+    if ((data ?? []).length < PAGE_SIZE) return all;
+  }
+}
+
 // ── public API ───────────────────────────────────────────────────────────────
 
 /** Current balance for a single student */
@@ -59,9 +78,11 @@ export async function getStudentBalance(studentId: string): Promise<TuitionBalan
     .from('tuition_balances')
     .select('*')
     .eq('student_id', studentId)
-    .single();
+    .maybeSingle();
 
-  if (error || !data) return null;
+  // a failed request must not look like "no currency defined"
+  if (error) throw new Error(error.message);
+  if (!data) return null;
   return mapBalance(data as Record<string, unknown>);
 }
 
@@ -157,11 +178,9 @@ export async function deleteTransaction(id: string): Promise<void> {
 
 /** All balances — used by PaymentsPage overview */
 export async function getAllBalances(): Promise<TuitionBalance[]> {
-  const { data, error } = await supabase
-    .from('tuition_balances')
-    .select('*');
-  if (error) throw new Error(error.message);
-  return (data ?? []).map((r) => mapBalance(r as Record<string, unknown>));
+  const rows = await fetchAllRows((from, to) =>
+    supabase.from('tuition_balances').select('*').order('student_id').range(from, to));
+  return rows.map(mapBalance);
 }
 
 /** Summarise all balances into counts + debt totals */
@@ -192,17 +211,23 @@ async function resolveNames(
 
   const result = new Map<string, { name: string; isAlumni: boolean }>();
 
-  const [studentsRes, alumniRes] = await Promise.all([
-    supabase.from('students').select('id, first_name, last_name').in('id', unique),
-    supabase.from('alumni').select('id, first_name, last_name').in('id', unique),
-  ]);
+  // in chunks: hundreds of ids in one request make the address too long
+  const chunks: string[][] = [];
+  for (let i = 0; i < unique.length; i += 100) chunks.push(unique.slice(i, i + 100));
+  const load = async (table: 'students' | 'alumni') => {
+    const res = await Promise.all(chunks.map((ids) => supabase.from(table).select('id, first_name, last_name').in('id', ids)));
+    const failed = res.find((r) => r.error);
+    if (failed?.error) throw new Error(failed.error.message);
+    return res.flatMap((r) => r.data ?? []);
+  };
+  const [studentRows, alumniRows] = await Promise.all([load('students'), load('alumni')]);
 
-  for (const r of (studentsRes.data ?? [])) {
+  for (const r of studentRows) {
     const row = r as { id: string; first_name: string; last_name: string };
     result.set(row.id, { name: `${row.last_name} ${row.first_name}`, isAlumni: false });
   }
   // alumni fills in any ids not found in students
-  for (const r of (alumniRes.data ?? [])) {
+  for (const r of alumniRows) {
     const row = r as { id: string; first_name: string; last_name: string };
     if (!result.has(row.id)) {
       result.set(row.id, { name: `${row.last_name} ${row.first_name}`, isAlumni: true });
@@ -307,20 +332,21 @@ export async function getAllTransactions(opts?: {
   transactionType?: string;
   source?: string;
 }): Promise<TxWithPerson[]> {
-  let q = supabase
-    .from('tuition_transactions')
-    .select('*')
-    .order('transaction_date', { ascending: false })
-    .order('created_at', { ascending: false });
-  if (opts?.studentId)       q = q.eq('student_id', opts.studentId);
-  if (opts?.billingMonth)    q = q.eq('billing_month', opts.billingMonth);
-  if (opts?.currency)        q = q.eq('currency', opts.currency);
-  if (opts?.transactionType) q = q.eq('transaction_type', opts.transactionType as string);
-  if (opts?.source)          q = q.eq('source', opts.source);
-  const { data, error } = await q;
-  if (error) throw new Error(error.message);
-
-  const rows = (data ?? []).map((r) => mapTransaction(r as Record<string, unknown>));
+  const page = (from: number, to: number) => {
+    let q = supabase
+      .from('tuition_transactions')
+      .select('*')
+      .order('transaction_date', { ascending: false })
+      .order('created_at', { ascending: false })
+      .order('id');
+    if (opts?.studentId)       q = q.eq('student_id', opts.studentId);
+    if (opts?.billingMonth)    q = q.eq('billing_month', opts.billingMonth);
+    if (opts?.currency)        q = q.eq('currency', opts.currency);
+    if (opts?.transactionType) q = q.eq('transaction_type', opts.transactionType as string);
+    if (opts?.source)          q = q.eq('source', opts.source);
+    return q.range(from, to);
+  };
+  const rows = (await fetchAllRows(page)).map(mapTransaction);
   const [withAuditNames, names] = await Promise.all([
     enrichTransactionsWithUserNames(rows),
     resolveNames(rows.map((r) => r.studentId)),
@@ -340,22 +366,24 @@ export async function getAllTransactions(opts?: {
  *  automatic/manual counts come from tuition_transactions. */
 export async function getMonthAggregates(): Promise<MonthAggregate[]> {
   // Two parallel fetches — no N+1, no source from the view
-  const [histRes, txRes] = await Promise.all([
-    supabase
+  const [histRows, txRows] = await Promise.all([
+    fetchAllRows((from, to) => supabase
       .from('tuition_monthly_history')
-      .select('billing_month, charges, credits, currency')
-      .order('billing_month', { ascending: false }),
-    supabase
+      .select('student_id, billing_month, charges, credits, currency')
+      .order('billing_month', { ascending: false }).order('student_id').order('currency')
+      .range(from, to)),
+    // cancelled rows are not in the amounts, so they are not counted either
+    fetchAllRows((from, to) => supabase
       .from('tuition_transactions')
-      .select('billing_month, source'),
+      .select('billing_month, source')
+      .is('cancelled_at', null)
+      .order('id')
+      .range(from, to)),
   ]);
-
-  if (histRes.error) throw new Error(histRes.error.message);
-  if (txRes.error)   throw new Error(txRes.error.message);
 
   // Build source counts per billing_month from tuition_transactions
   const sourceCounts = new Map<string, { automatic: number; manual: number }>();
-  for (const r of (txRes.data ?? [])) {
+  for (const r of txRows) {
     const row = r as { billing_month: string; source: string };
     const month = String(row.billing_month);
     if (!sourceCounts.has(month)) sourceCounts.set(month, { automatic: 0, manual: 0 });
@@ -365,7 +393,7 @@ export async function getMonthAggregates(): Promise<MonthAggregate[]> {
 
   // Aggregate history rows by billing_month
   const map = new Map<string, MonthAggregate>();
-  for (const r of (histRes.data ?? [])) {
+  for (const r of histRows) {
     const row = r as Record<string, unknown>;
     const month = String(row.billing_month);
     const cur = String(row.currency) as 'ILS' | 'USD';
@@ -403,6 +431,7 @@ export async function setStudentCurrency(
   studentId: string,
   currency: 'ILS' | 'USD' | null
 ): Promise<void> {
+  await assertCurrencyChangeSafe(studentId, currency);
   const { error } = await supabase
     .from('students')
     .update({ tuition_currency: currency })
@@ -415,6 +444,7 @@ export async function setAlumniCurrency(
   alumniId: string,
   currency: 'ILS' | 'USD' | null
 ): Promise<void> {
+  await assertCurrencyChangeSafe(alumniId, currency);
   const { error } = await supabase
     .from('alumni')
     .update({ tuition_currency: currency })

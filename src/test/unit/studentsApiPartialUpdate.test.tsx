@@ -41,7 +41,7 @@ vi.mock('../../lib/supabaseClient', () => ({
 }));
 
 vi.mock('../../context/StudentsContext', () => ({
-  useStudents: () => ({ updateLocal: vi.fn() }),
+  useStudents: () => ({ students: [], updateLocal: vi.fn() }),
 }));
 
 import { mapToRow, updateStudent } from '../../api/studentsApi';

@@ -11,6 +11,8 @@ import type { TuitionCurrency, NewManualTransaction, TuitionMonthSummary } from 
 import type { Student } from '../../types/student';
 import { useDialog } from '../../hooks/useDialog';
 import { useToast } from '../../context/ToastContext';
+import { RankSelect } from './RankSelect';
+import { normalizePrice } from '../../utils/tuitionRules';
 
 interface TuitionModalProps {
   student: Student;
@@ -41,7 +43,11 @@ export function TuitionModal({ student, isAlumni = false, onClose, onTransaction
     setStaticSaving(true);
     setStaticError('');
     try {
-      const fields = { tuition: staticDraft.tuition, tuitionRank: staticDraft.tuitionRank };
+      const fields: Partial<Pick<Student, 'tuition' | 'tuitionRank'>> = {};
+      // the price is checked only when it was changed (an old text note may be stored in it)
+      if (staticDraft.tuition !== (student.tuition ?? '')) fields.tuition = normalizePrice(staticDraft.tuition);
+      if (staticDraft.tuitionRank !== (student.tuitionRank ?? '')) fields.tuitionRank = staticDraft.tuitionRank;
+      if (Object.keys(fields).length === 0) { setEditingStatic(false); return; }
       if (isAlumni) updateLocalAlumnus(await updateAlumnus(student.id, fields));
       else updateLocal(await updateStudent(student.id, fields));
       onTransactionAdded?.();
@@ -243,16 +249,11 @@ export function TuitionModal({ student, isAlumni = false, onClose, onTransaction
                       <div style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                         <span style={{ fontSize: 11, fontWeight: 700, color: '#8b6544' }}>אמצעי</span>
                         {editingStatic ? (
-                          <select
+                          <RankSelect
                             value={staticDraft.tuitionRank}
-                            onChange={(e) => setStaticDraft((d) => ({ ...d, tuitionRank: e.target.value }))}
+                            onChange={(v) => setStaticDraft((d) => ({ ...d, tuitionRank: v }))}
                             style={{ padding: '3px 8px', borderRadius: 8, border: '1.5px solid #c58a46', background: '#fffef9', color: '#4c2415', fontSize: 15, fontWeight: 800, fontFamily: 'inherit', outline: 'none' }}
-                          >
-                            <option value="">—</option>
-                            <option value="שלילי">שלילי</option>
-                            <option value="מזומן">מזומן</option>
-                            <option value="כן">כן</option>
-                          </select>
+                          />
                         ) : (
                           <span style={{ fontSize: 16, fontWeight: 900, color: '#5a3420' }}>
                             {student.tuitionRank || '—'}

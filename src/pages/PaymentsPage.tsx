@@ -6,7 +6,7 @@ import { useStudents } from '../context/StudentsContext';
 import { getAllBalances } from '../api/tuitionApi';
 import type { TuitionBalance } from '../types/tuition';
 import PaymentsOverview from '../components/payments/PaymentsOverview';
-import PaymentsStudentsTable from '../components/payments/PaymentsStudentsTable';
+import PaymentsStudentsTable, { type BalancesState } from '../components/payments/PaymentsStudentsTable';
 import PaymentsTransactions from '../components/payments/PaymentsTransactions';
 import PaymentsMonths from '../components/payments/PaymentsMonths';
 import { usePersistentState } from '../hooks/usePersistentState';
@@ -25,13 +25,15 @@ export default function PaymentsPage() {
   const { students } = useStudents();
   const [tab, setTab] = usePersistentState<Tab>("view:payments:tab", 'students');
   const [balances, setBalances] = useState<TuitionBalance[]>([]);
+  const [balancesState, setBalancesState] = useState<BalancesState>('loading');
 
   const loadBalances = useCallback(async () => {
     try {
       const bals = await getAllBalances();
       setBalances(bals);
+      setBalancesState('ready');
     } catch {
-      // silently ignore — overview will show its own error
+      setBalancesState('error');
     }
   }, []);
 
@@ -65,7 +67,7 @@ export default function PaymentsPage() {
         </div>
 
         {/* Tabs */}
-        <div style={{ display: 'flex', gap: 4, marginBottom: 24, borderBottom: '2px solid rgba(231,212,175,0.8)', paddingBottom: 0 }}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4, marginBottom: 24, borderBottom: '2px solid rgba(231,212,175,0.8)', paddingBottom: 0 }}>
           {TABS.map((t) => (
             <button
               key={t.key}
@@ -101,7 +103,7 @@ export default function PaymentsPage() {
             <PaymentsOverview students={students} onRefreshNeeded={loadBalances} />
           )}
           {tab === 'students' && (
-            <PaymentsStudentsTable students={students} balances={balances} onRefreshNeeded={loadBalances} />
+            <PaymentsStudentsTable students={students} balances={balances} balancesState={balancesState} onRefreshNeeded={loadBalances} />
           )}
           {tab === 'transactions' && (
             <PaymentsTransactions students={students} />

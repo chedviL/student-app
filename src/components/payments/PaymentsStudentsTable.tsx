@@ -8,16 +8,25 @@ import { updateStudent } from '../../api/studentsApi';
 import { useStudents } from '../../context/StudentsContext';
 import { usePersistentState } from '../../hooks/usePersistentState';
 import { useToast } from '../../context/ToastContext';
+import { isFreeOfCharge } from '../../utils/tuitionRules';
+import { RankSelect } from '../tuition/RankSelect';
 import { useFadeOnChange } from '../../hooks/useFadeOnChange';
 
 type SortKey = 'name' | 'balance';
 type FilterStatus = 'all' | 'debt' | 'ok' | 'attention';
 
-function statusBadge(balance: TuitionBalance | undefined, student: Student) {
-  if (!balance || balance.status === 'no_currency' || !student.tuitionCurrency) {
+export type BalancesState = 'loading' | 'ready' | 'error';
+
+function statusBadge(balance: TuitionBalance | undefined, student: Student, state: BalancesState) {
+  // not loaded is not the same as a student that needs attention
+  if (!balance && student.tuitionCurrency && state !== 'ready') {
+    return <span style={{ fontSize: 12, color: '#8b6544' }}>{state === 'loading' ? '...' : 'לא נטען'}</span>;
+  }
+  const unset = !balance || balance.status === 'no_currency' || !student.tuitionCurrency;
+  if (unset && !isFreeOfCharge(student.tuition)) {
     return <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: '#fff3e0', color: '#e65100' }}>דורש טיפול</span>;
   }
-  if (balance.currentBalance < 0) {
+  if (balance && balance.currentBalance < 0) {
     return <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: '#ffebee', color: '#c62828' }}>חייב</span>;
   }
   return <span style={{ padding: '3px 10px', borderRadius: 999, fontSize: 12, fontWeight: 700, background: '#e8f5e9', color: '#2e7d32' }}>תקין</span>;
@@ -26,10 +35,12 @@ function statusBadge(balance: TuitionBalance | undefined, student: Student) {
 export default function PaymentsStudentsTable({
   students,
   balances,
+  balancesState = 'ready',
   onRefreshNeeded,
 }: {
   students: Student[];
   balances: TuitionBalance[];
+  balancesState?: BalancesState;
   onRefreshNeeded?: () => void;
 }) {
   const navigate = useNavigate();
@@ -102,7 +113,7 @@ export default function PaymentsStudentsTable({
       const bal = balanceMap.get(s.id);
       if (filterStatus === 'debt') return bal && bal.currentBalance < 0;
       if (filterStatus === 'ok') return bal && bal.currentBalance >= 0 && bal.status !== 'no_currency';
-      if (filterStatus === 'attention') return !s.tuitionCurrency || (bal && bal.status === 'no_currency');
+      if (filterStatus === 'attention') return !isFreeOfCharge(s.tuition) && (!s.tuitionCurrency || (bal && bal.status === 'no_currency'));
       return true;
     });
 
@@ -132,6 +143,12 @@ export default function PaymentsStudentsTable({
 
   return (
     <div style={{ direction: 'rtl' }}>
+      {balancesState === 'error' && (
+        <p role="alert" style={{ color: '#c62828', fontWeight: 700, fontSize: 14 }}>
+          היתרות לא נטענו.{' '}
+          <button onClick={() => onRefreshNeeded?.()} style={{ cursor: 'pointer' }}>לנסות שוב</button>
+        </p>
+      )}
       {/* Toolbar */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, marginBottom: 16, alignItems: 'center' }}>
         <input
@@ -204,7 +221,7 @@ export default function PaymentsStudentsTable({
             )}
             {filtered.map((s) => {
               const bal = balanceMap.get(s.id);
-              const sym = s.tuitionCurrency === 'USD' ? '$' : '₪';
+              const sym = s.tuitionCurrency === 'USD' ? '$' : s.tuitionCurrency === 'ILS' ? '₪' : '';
               const balVal = bal?.currentBalance;
               const isEditing = editingId === s.id;
               const cellInp: React.CSSProperties = {
@@ -215,7 +232,7 @@ export default function PaymentsStudentsTable({
               return (
                 <tr
                   key={s.id}
-                  onClick={() => !isEditing && navigate(`/student/${s.passportOrId || s.id}/tuition`)}
+                  onClick={() => !isEditing && navigate(`/student/${encodeURIComponent(s.passportOrId || s.id)}/tuition`)}
                   style={{
                     borderBottom: '1px solid rgba(231,212,175,0.35)',
                     cursor: isEditing ? 'default' : 'pointer',
@@ -276,17 +293,11 @@ export default function PaymentsStudentsTable({
                   {/* אמצעי (tuitionRank) — editable */}
                   <td style={{ padding: '6px 12px', color: '#8b6544' }}>
                     {isEditing ? (
-                      <select
-                        style={{ ...cellInp, width: 90 }}
+                      <RankSelect
+                        style={{ ...cellInp, width: 110 }}
                         value={editDraft.tuitionRank}
-                        onChange={(e) => setEditDraft((d) => ({ ...d, tuitionRank: e.target.value }))}
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <option value="">—</option>
-                        <option value="שלילי">שלילי</option>
-                        <option value="מזומן">מזומן</option>
-                        <option value="כן">כן</option>
-                      </select>
+                        onChange={(v) => setEditDraft((d) => ({ ...d, tuitionRank: v }))}
+                      />
                     ) : (
                       s.tuitionRank || '—'
                     )}
@@ -298,7 +309,7 @@ export default function PaymentsStudentsTable({
                   <td style={{ padding: '9px 12px', textAlign: 'center' }}>
                     {editError && isEditing
                       ? <span style={{ fontSize: 11, color: '#c62828' }}>{editError}</span>
-                      : statusBadge(bal, s)
+                      : statusBadge(bal, s, balancesState)
                     }
                   </td>
                 </tr>

@@ -2,10 +2,12 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus } from 'lucide-react';
 import { getAllBalances, summariseBalances, getRecentTransactions } from '../../api/tuitionApi';
+import { CancelledTag } from './CancelledTag';
 import type { TxWithPerson } from '../../api/tuitionApi';
 import { fmtDate, txTypeLabel } from '../tuition/TuitionSection';
-import type { TuitionBalance, AllBalancesSummary } from '../../types/tuition';
+import type { TuitionBalance } from '../../types/tuition';
 import type { Student } from '../../types/student';
+import { isFreeOfCharge } from '../../utils/tuitionRules';
 import ManualPaymentModal from './ManualPaymentModal';
 import { SkeletonTable } from '../common/Skeleton';
 
@@ -48,7 +50,6 @@ export default function PaymentsOverview({
 }) {
   const navigate = useNavigate();
   const [balances, setBalances] = useState<TuitionBalance[]>([]);
-  const [summary, setSummary] = useState<AllBalancesSummary | null>(null);
   const [recent, setRecent] = useState<TxWithPerson[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -60,7 +61,6 @@ export default function PaymentsOverview({
     try {
       const [bals, txs] = await Promise.all([getAllBalances(), getRecentTransactions(20)]);
       setBalances(bals);
-      setSummary(summariseBalances(bals));
       setRecent(txs);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'שגיאה בטעינה');
@@ -71,7 +71,14 @@ export default function PaymentsOverview({
 
   useEffect(() => { load(); }, []);
 
+  // the balances cover alumni too: count them apart, or every old alumnus is "a student in order"
+  const studentIds = new Set(students.map((s) => s.id));
+  const summary = summariseBalances(balances.filter((b) => studentIds.has(b.studentId)));
+  const alumniSummary = summariseBalances(balances.filter((b) => !studentIds.has(b.studentId)));
+  const money = (n: number, sym: string) => `${Math.abs(n).toLocaleString('he-IL')} ${sym}`;
+
   const needsAttention = students.filter((s) => {
+    if (isFreeOfCharge(s.tuition)) return false;
     if (!s.tuitionCurrency) return true;
     const tuitionNum = parseFloat(s.tuition);
     if (tuitionNum > 0 && !s.tuitionStartDate) return true;
@@ -81,7 +88,7 @@ export default function PaymentsOverview({
   const noCurrencyIds = new Set(balances.filter((b) => b.status === 'no_currency').map((b) => b.studentId));
   const attentionSet = new Set([
     ...needsAttention.map((s) => s.id),
-    ...students.filter((s) => noCurrencyIds.has(s.id)).map((s) => s.id),
+    ...students.filter((s) => noCurrencyIds.has(s.id) && !isFreeOfCharge(s.tuition)).map((s) => s.id),
   ]);
   const attentionStudents = students.filter((s) => attentionSet.has(s.id));
 
@@ -122,23 +129,28 @@ export default function PaymentsOverview({
         </button>
       </div>
 
-      {summary && (
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12, marginBottom: 24 }}>
           <SummaryCard label="תלמידים חייבים" value={String(summary.debtors)} color="#c62828" />
           <SummaryCard label="תלמידים תקינים" value={String(summary.ok)} color="#2e7d32" />
           <SummaryCard label="דורש טיפול" value={String(attentionCount)} color="#e65100" />
           <SummaryCard
-            label="חובות ₪"
+            label="חובות תלמידים ₪"
             value={summary.debtILS < 0 ? `${Math.abs(summary.debtILS).toLocaleString('he-IL')} ₪` : '0 ₪'}
             color="#c62828"
           />
           <SummaryCard
-            label="חובות $"
+            label="חובות תלמידים $"
             value={summary.debtUSD < 0 ? `${Math.abs(summary.debtUSD).toLocaleString('he-IL')} $` : '0 $'}
             color="#c62828"
           />
-        </div>
-      )}
+          {alumniSummary.debtors > 0 && (
+            <SummaryCard
+              label={`חובות בוגרים (${alumniSummary.debtors})`}
+              value={[alumniSummary.debtILS && money(alumniSummary.debtILS, '₪'), alumniSummary.debtUSD && money(alumniSummary.debtUSD, '$')].filter(Boolean).join(' + ')}
+              color="#c62828"
+            />
+          )}
+      </div>
 
       <div style={{ ...card, marginBottom: 24, display: 'flex', alignItems: 'center', gap: 10 }}>
         <span style={{ fontSize: 13, fontWeight: 700, color: '#8b6544' }}>חיוב חודשי אוטומטי:</span>
@@ -168,7 +180,7 @@ export default function PaymentsOverview({
                     <td style={{ padding: '7px 10px', color: '#e65100', fontWeight: 700 }}>{getIssue(s)}</td>
                     <td style={{ padding: '7px 10px', textAlign: 'center' }}>
                       <button
-                        onClick={() => navigate(`/student/${s.passportOrId || s.id}/tuition`)}
+                        onClick={() => navigate(`/student/${encodeURIComponent(s.passportOrId || s.id)}/tuition`)}
                         style={{ padding: '4px 12px', borderRadius: 8, border: '1px solid rgba(200,134,63,0.4)', background: 'linear-gradient(180deg,#f5e6c8,#e8c98a)', color: '#5a3420', fontWeight: 700, fontSize: 12, cursor: 'pointer' }}
                       >
                         כרטיס
@@ -201,14 +213,14 @@ export default function PaymentsOverview({
               </thead>
               <tbody>
                 {recent.map((tx) => (
-                  <tr key={tx.id} style={{ borderBottom: '1px solid rgba(231,212,175,0.3)' }}>
+                  <tr key={tx.id} style={{ opacity: tx.cancelledAt ? 0.55 : 1, borderBottom: '1px solid rgba(231,212,175,0.3)' }}>
                     <td style={{ padding: '7px 10px', color: '#8b6544' }}>{fmtDate(tx.transactionDate)}</td>
                     <td style={{ padding: '7px 10px', fontWeight: 700, color: '#4c2415' }}>
                       {tx.isAlumni && <AlumniBadge />}
                       {tx.studentName ?? tx.studentId}
                     </td>
-                    <td style={{ padding: '7px 10px', color: '#5a3420' }}>{txTypeLabel(tx.transactionType)}</td>
-                    <td style={{ padding: '7px 10px', textAlign: 'left', fontWeight: 800, color: tx.amount < 0 ? '#c62828' : '#2e7d32', direction: 'ltr' }}>
+                    <td style={{ padding: '7px 10px', color: '#5a3420' }}>{txTypeLabel(tx.transactionType)}{tx.cancelledAt && <CancelledTag reason={tx.cancellationReason} />}</td>
+                    <td style={{ padding: '7px 10px', textAlign: 'left', fontWeight: 800, color: tx.amount < 0 ? '#c62828' : '#2e7d32', direction: 'ltr', textDecoration: tx.cancelledAt ? 'line-through' : undefined }}>
                       {tx.amount < 0 ? '-' : '+'}{Math.abs(tx.amount).toLocaleString('he-IL')} {tx.currency === 'ILS' ? '₪' : '$'}
                     </td>
                     <td style={{ padding: '7px 10px', color: '#8b6544', fontSize: 12 }}>{tx.source === 'automatic' ? 'אוטומטי' : 'ידני'}</td>

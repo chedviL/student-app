@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { ChevronDown, ChevronUp, Plus, Loader2, Pencil, Ban, Check } from 'lucide-react';
 import { useStudentTuition, useMonthTransactions } from '../../hooks/useStudentTuition';
 import CancelTransactionModal from './CancelTransactionModal';
+import { signedAmount } from '../../utils/tuitionRules';
+import { israelToday } from '../../utils/graduation';
 import type { TuitionCurrency, TransactionType, NewManualTransaction, TuitionTransaction } from '../../types/tuition';
 
 // ── helpers ──────────────────────────────────────────────────────────────────
@@ -45,10 +47,7 @@ export function txTypeLabel(type: TransactionType): string {
 }
 
 export function firstOfMonth(dateStr: string): string {
-  const d = new Date(dateStr);
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  return `${y}-${m}-01`;
+  return `${dateStr.slice(0, 7)}-01`;
 }
 
 // ── MonthRow ──────────────────────────────────────────────────────────────────
@@ -153,15 +152,16 @@ function TransactionRow({
   async function save() {
     const num = parseFloat(amount);
     if (isNaN(num) || num === 0) { setErr('סכום לא תקין'); return; }
+    if (!date) { setErr('יש לבחור תאריך'); return; }
     setSaving(true); setErr('');
     try {
       if (!onEdit) return;
       await onEdit(tx.id, {
-        amount: num,
+        amount: signedAmount(type, num),
         transactionDate: date,
         billingMonth: firstOfMonth(date),
         transactionType: type,
-        note: note.trim() || undefined,
+        note: note.trim(), // empty clears the note
       });
       setEditing(false);
     } catch (e) {
@@ -341,7 +341,7 @@ export function AddPaymentForm({
   onAdd: (tx: NewManualTransaction) => Promise<void>;
   onClose: () => void;
 }) {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = israelToday();
   const [amount, setAmount] = useState('');
   const [date, setDate]     = useState(today);
   const [type, setType]     = useState<TransactionType>('manual_payment');
@@ -354,10 +354,7 @@ export function AddPaymentForm({
     if (isNaN(num) || num === 0) { setErr('יש להזין סכום תקין'); return; }
     if (!date) { setErr('יש לבחור תאריך'); return; }
     // Sign enforcement: manual_charge must be negative, manual_payment positive
-    const finalAmount =
-      type === 'manual_charge' ? -Math.abs(num) :
-      type === 'manual_payment' ? Math.abs(num) :
-      num; // adjustment: user provides sign
+    const finalAmount = signedAmount(type, num);
     setSaving(true);
     setErr('');
     try {
@@ -392,7 +389,7 @@ export function AddPaymentForm({
           <label style={{ fontSize: 12, fontWeight: 700, color: '#8b6544', display: 'block', marginBottom: 3 }}>
             סכום ({currency === 'ILS' ? '₪' : '$'})
           </label>
-          <input style={inp} type="number" step="0.01" min="0.01" value={amount}
+          <input style={inp} type="number" step="0.01" value={amount}
             onChange={(e) => setAmount(e.target.value)} placeholder="0" dir="ltr" />
         </div>
         <div>

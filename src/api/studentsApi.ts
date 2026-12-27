@@ -1,5 +1,8 @@
 import type { Student } from "../types/student";
 import { supabase } from "../lib/supabaseClient";
+import { dbErrorMessage } from "../utils/dbErrors";
+import { normalizePrice } from "../utils/tuitionRules";
+import { assertCurrencyChangeSafe } from "./currencyGuard";
 
 // ממפה שמות עמודות מ-Supabase (snake_case) לממשק TypeScript (camelCase)
 
@@ -81,7 +84,8 @@ export function mapToRow(student: Partial<Student>): Record<string, unknown> {
     hebrew_date: student.hebrewDate,
     gregorian_date: student.gregorianDate,
     age: student.age,
-    passport_or_id: student.passportOrId,
+    // unique in the database: an empty one must be NULL, or the second person without an ID is refused
+    passport_or_id: student.passportOrId === undefined ? undefined : (student.passportOrId ?? "").trim() || null,
     father_id: student.fatherId,
     home_phone: student.homePhone,
     father_phone: student.fatherPhone,
@@ -152,24 +156,29 @@ export async function getStudentById(id: string): Promise<Student | null> {
   return mapRow(data);
 }
 
+function withCleanPrice<T extends Partial<Student>>(student: T): T {
+  return student.tuition === undefined ? student : { ...student, tuition: normalizePrice(student.tuition) };
+}
+
 // הוספת תלמיד חדש
 export async function createStudent(student: Omit<Student, "id">): Promise<Student> {
   const { data, error } = await supabase
     .from("students")
-    .insert(mapToRow(student))
+    .insert(mapToRow(withCleanPrice(student)))
     .select()
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(dbErrorMessage(error));
   return mapRow(data);
 }
 
 // עדכון תלמיד קיים
 export async function updateStudent(id: string, student: Partial<Student>): Promise<Student> {
-  const row = mapToRow(student);
+  const row = mapToRow(withCleanPrice(student));
   if (Object.keys(row).length === 0) {
     throw new Error("לא נשלחו שדות לעדכון");
   }
+  if (student.tuitionCurrency !== undefined) await assertCurrencyChangeSafe(id, student.tuitionCurrency);
   const { data, error } = await supabase
     .from("students")
     .update(row)
@@ -177,7 +186,7 @@ export async function updateStudent(id: string, student: Partial<Student>): Prom
     .select()
     .single();
 
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(dbErrorMessage(error));
   return mapRow(data);
 }
 

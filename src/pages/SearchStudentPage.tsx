@@ -167,7 +167,7 @@ export default function SearchStudentPage() {
               <motion.article
                 className="student-row-card clickable-student-row"
                 key={student.passportOrId || index}
-                onClick={() => navigate(`/student/${student.passportOrId || student.id}`)}
+                onClick={() => navigate(`/student/${encodeURIComponent(student.passportOrId || student.id)}`)}
                 variants={itemVariants}
               >
                 <div className="student-row-main">

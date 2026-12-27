@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { Fragment, useState, useMemo } from "react";
 import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -9,6 +9,8 @@ import {
 import { useStudents } from "../context/StudentsContext";
 import { updateStudent } from "../api/studentsApi";
 import type { Student } from "../types/student";
+import { diffStudent } from "../utils/studentHelpers";
+import { RankSelect } from "../components/tuition/RankSelect";
 import "./EditPage.css";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
@@ -19,8 +21,9 @@ type EditSection = "personal" | "contact" | "class" | "payment" | "address" | "n
 interface FieldDef {
   key: keyof Student;
   label: string;
-  type?: "text" | "email" | "tel" | "date";
+  type?: "text" | "email" | "tel" | "date" | "rank" | "currency";
   span?: boolean; // full-width field
+  singleOnly?: boolean; // identifies one person: never offered for a whole group
 }
 
 // ─── Section definitions ─────────────────────────────────────────────────────
@@ -41,11 +44,11 @@ const SECTIONS: {
     iconClass: "icon-personal",
     fields: [
       { key: "lastName",      label: "שם משפחה" },
-      { key: "firstName",     label: "שם פרטי" },
+      { key: "firstName",     label: "שם פרטי", singleOnly: true },
       { key: "age",           label: "גיל" },
       { key: "hebrewDate",    label: "תאריך עברי" },
       { key: "gregorianDate", label: "תאריך לועזי" },
-      { key: "passportOrId",  label: "ת\"ז / דרכון" },
+      { key: "passportOrId",  label: "ת\"ז / דרכון", singleOnly: true },
     ],
   },
   {
@@ -91,12 +94,13 @@ const SECTIONS: {
   {
     id: "payment",
     label: "שכר לימוד ותשלומים",
-    desc: "שכ\"ל, אמצעי, אמצעי תשלום",
+    desc: "שכ\"ל, מטבע, אמצעי, תחילת גבייה",
     iconName: "CreditCard",
     iconClass: "icon-payment",
     fields: [
       { key: "tuition",            label: "שכר לימוד" },
-      { key: "tuitionRank",        label: "אמצעי" },
+      { key: "tuitionCurrency",    label: "מטבע", type: "currency" as const },
+      { key: "tuitionRank",        label: "אמצעי", type: "rank" as const },
       { key: "tuitionStartDate",   label: "תאריך תחילת גבייה", type: "date" as const },
       { key: "paymentMethod",      label: "אמצעי תשלום" },
       { key: "dueDateNote",        label: "הערת מועד" },
@@ -227,8 +231,10 @@ interface FieldOp {
   value: string; // raw input string
 }
 
-function applyOp(current: string, op: FieldOp): string {
+function applyOp(current: string, op: FieldOp): string | undefined {
   if (op.mode === "set") return op.value;
+  // no number to calculate from: leave the student as is, never treat it as 0
+  if (!/^\d+(\.\d+)?$/.test((current ?? "").trim())) return undefined;
   const cur = parseFloat(current ?? "0") || 0;
   const val = parseFloat(op.value) || 0;
   if (op.mode === "add")      return String(Math.round((cur + val) * 1000) / 1000);
@@ -260,6 +266,9 @@ export function EditForm({
   const { updateLocal } = useStudents();
   const sec = SECTIONS.find((s) => s.id === section)!;
   const isBulk = students.length > 1;
+  const fields = sec.fields.filter((f) => !(isBulk && f.singleOnly));
+  // what the form was opened with: only what the user changed from it is saved
+  const [base] = useState<Student>(students[0]);
 
   // For single mode: full student copy. For bulk: empty (only filled fields change).
   const [draft, setDraft] = useState<Partial<Student>>(
@@ -270,6 +279,8 @@ export function EditForm({
   const [fieldOps, setFieldOps] = useState<Partial<Record<keyof Student, FieldOp>>>({});
 
   const [saving, setSaving] = useState(false);
+  // group edit that partly failed: a retry must not touch (or add to) those already saved
+  const [savedIds, setSavedIds] = useState<Set<string>>(new Set());
   const [feedback, setFeedback] = useState<{ type: "success" | "error"; msg: string } | null>(null);
 
   function change(key: keyof Student, val: string) {
@@ -298,11 +309,14 @@ export function EditForm({
   }
 
   async function save() {
-    // check at least one field has a value
-    const hasChange = sec.fields.some((f) => {
-      const v = draft[f.key] as string | undefined;
-      return v !== undefined && v !== "" && (isBulk || v !== (students[0][f.key] as string));
-    });
+    const singlePatch = isBulk ? {} : diffStudent(base, draft);
+    const hasChange = isBulk
+      ? fields.some((f) => !!draft[f.key])
+      : Object.keys(singlePatch).length > 0;
+    if (!isBulk && "tuitionStartDate" in singlePatch && !singlePatch.tuitionStartDate) {
+      setFeedback({ type: "error", msg: "אי אפשר למחוק תאריך תחילת גבייה. אפשר לבחור תאריך אחר." });
+      return;
+    }
     if (!hasChange) {
       setFeedback({ type: "error", msg: "לא בוצעו שינויים" });
       return;
@@ -311,22 +325,45 @@ export function EditForm({
     setFeedback(null);
     try {
       const results: Student[] = [];
+      const failed: string[] = [];
+      let skipped = 0;
       for (const st of students) {
+        if (savedIds.has(st.id)) continue;
         // build per-student patch
-        const patch: Partial<Student> = {};
-        for (const f of sec.fields) {
-          const resolved = resolveValue(f.key, st);
-          if (resolved !== undefined) (patch as Record<string, string>)[f.key] = resolved;
+        let patch: Partial<Student> = singlePatch;
+        if (isBulk) {
+          const wanted: Partial<Student> = {};
+          for (const f of fields) {
+            const resolved = resolveValue(f.key, st);
+            if (resolved !== undefined) (wanted as Record<string, string>)[f.key] = resolved;
+            else if (draft[f.key]) skipped++;
+          }
+          patch = diffStudent(st, wanted);
         }
         if (Object.keys(patch).length === 0) continue;
-        const saved = await updateStudent(st.id, patch);
-        updateLocal(saved);
-        results.push(saved);
+        try {
+          const saved = await updateStudent(st.id, patch);
+          updateLocal(saved);
+          results.push(saved);
+        } catch (err) {
+          if (!isBulk) throw err;
+          // one refusal must not stop the rest, and must not go unnoticed
+          failed.push(`${st.lastName} ${st.firstName}: ${err instanceof Error ? err.message : "שגיאה"}`);
+        }
+      }
+      const skippedNote = skipped ? ` (${skipped} דולגו: אין להם מספר לחשב ממנו)` : "";
+      if (failed.length > 0) {
+        setSavedIds((prev) => new Set([...prev, ...results.map((r) => r.id)]));
+        setFeedback({
+          type: "error",
+          msg: `עודכנו ${results.length} תלמידים. ${failed.length} לא עודכנו: ${failed.slice(0, 5).join(" | ")}${failed.length > 5 ? " ועוד" : ""}${skippedNote}. לחיצה נוספת על שמירה תנסה רק אותם.`,
+        });
+        return;
       }
       setFeedback({
         type: "success",
         msg: isBulk
-          ? `✔ עודכנו ${results.length} תלמידים בהצלחה`
+          ? `✔ עודכנו ${results.length} תלמידים בהצלחה${skippedNote}`
           : "✔ הנתונים נשמרו בהצלחה",
       });
       setTimeout(() => onDone(results), 1200);
@@ -339,7 +376,7 @@ export function EditForm({
 
   // Is a field numeric (supports relative ops)?
   function isNumeric(f: FieldDef) {
-    return !f.type && ["age", "tuition", "tuitionRank", "credit"].includes(f.key as string);
+    return !f.type && ["age", "tuition"].includes(f.key as string);
   }
 
   return (
@@ -372,7 +409,7 @@ export function EditForm({
         </AnimatePresence>
 
         <div className="edit-fields">
-          {sec.fields.map((f) => {
+          {fields.map((f) => {
             const numeric = isNumeric(f);
             const currentOp: RelOp = fieldOps[f.key]?.mode ?? "set";
             const inputVal = isBulk
@@ -406,10 +443,21 @@ export function EditForm({
                       {currentOp === "add" ? "+" : currentOp === "subtract" ? "−" : "×"}
                     </span>
                   )}
+                  {f.type === "rank" ? (
+                    <RankSelect className="edit-input" value={inputVal} disabled={saving}
+                      emptyLabel={isBulk ? "ללא שינוי" : "—"} onChange={(v) => change(f.key, v)} />
+                  ) : f.type === "currency" ? (
+                    <select className="edit-input" aria-label="מטבע" value={inputVal} disabled={saving}
+                      onChange={(e) => change(f.key, e.target.value)}>
+                      {(isBulk || !base.tuitionCurrency) && <option value="">{isBulk ? "ללא שינוי" : "בחירת מטבע"}</option>}
+                      <option value="ILS">₪ שקל</option>
+                      <option value="USD">$ דולר</option>
+                    </select>
+                  ) : (
                   <input
                     className="edit-input"
-                    type={numeric ? "number" : (f.type ?? "text")}
-                    step={numeric ? "any" : undefined}
+                    type={numeric ? "text" : (f.type ?? "text")}
+                    inputMode={numeric ? "decimal" : undefined}
                     dir={f.type === "tel" || f.type === "email" || f.type === "date" ? "ltr" : undefined}
                     value={inputVal}
                     onChange={(e) => change(f.key, e.target.value)}
@@ -418,10 +466,11 @@ export function EditForm({
                         ? currentOp === "set"
                           ? "השאר ריק כדי לא לשנות"
                           : `הכנס מספר לפעולה`
-                        : ((students[0][f.key] as string) || "")
+                        : ((base[f.key] as string) || "")
                     }
                     disabled={saving}
                   />
+                  )}
                 </div>
               </div>
             );
@@ -621,6 +670,7 @@ function BulkPicker({
 // ─── Main EditPage ────────────────────────────────────────────────────────────
 
 export default function EditPage() {
+  const { students: allStudents } = useStudents();
   const [topMode, setTopMode] = useState<TopMode>(null);
 
   // single mode
@@ -640,9 +690,13 @@ export default function EditPage() {
     : section === null ? 3
     : 4;
 
-  const activeStudents = topMode === "single" && selectedStudent
-    ? [selectedStudent]
-    : bulkStudents;
+  // always the current data, not the copy from when the student was picked: otherwise
+  // a second edit starts from old values
+  const liveById = useMemo(() => new Map(allStudents.map((s) => [s.id, s])), [allStudents]);
+  const shownStudent = selectedStudent && (liveById.get(selectedStudent.id) ?? selectedStudent);
+  const activeStudents = topMode === "single" && shownStudent
+    ? [shownStudent]
+    : bulkStudents.map((s) => liveById.get(s.id) ?? s);
 
   function reset() {
     setTopMode(null);
@@ -685,7 +739,7 @@ export default function EditPage() {
             const isDone = step > num;
             const isActive = step === num;
             return (
-              <>
+              <Fragment key={label}>
                 {i > 0 && <div key={`line-${i}`} className="edit-step-line" />}
                 <div
                   key={label}
@@ -694,7 +748,7 @@ export default function EditPage() {
                   <span className="edit-step-num">{isDone ? "✓" : num}</span>
                   {label}
                 </div>
-              </>
+              </Fragment>
             );
           })}
         </div>
@@ -777,13 +831,13 @@ export default function EditPage() {
               {/* student/group banner */}
               <div className="edit-student-banner" style={{ maxWidth: topMode === "bulk" ? 760 : 680 }}>
                 <div>
-                  {topMode === "single" && selectedStudent ? (
+                  {topMode === "single" && shownStudent ? (
                     <>
                       <div className="edit-student-banner-name">
-                        {selectedStudent.lastName} {selectedStudent.firstName}
+                        {shownStudent.lastName} {shownStudent.firstName}
                       </div>
                       <div className="edit-student-banner-meta">
-                        ת"ז: {selectedStudent.passportOrId || "-"} &nbsp;|&nbsp; שיעור: {selectedStudent.className || "-"}
+                        ת"ז: {shownStudent.passportOrId || "-"} &nbsp;|&nbsp; שיעור: {shownStudent.className || "-"}
                       </div>
                     </>
                   ) : (
