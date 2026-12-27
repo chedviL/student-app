@@ -15,33 +15,19 @@ import "./AIAssistantPage.css";
 
 type ChatEntry = AIChatMessage & { id: string };
 
+// a prompt ending with a space waits for a student's name; the others are complete questions
 const STARTER_ACTIONS = [
-  {
-    label: "חיפוש תלמיד",
-    prompt: "מצא לי את התלמיד: ",
-    icon: Search,
-  },
-  {
-    label: "בדיקת יתרת חוב",
-    prompt: "כמה כסף חייב התלמיד: ",
-    icon: WalletCards,
-  },
-  {
-    label: "הצגת פרטי תלמיד",
-    prompt: "הצג לי פרטים על התלמיד: ",
-    icon: UserRound,
-  },
-  {
-    label: "פרטי הורים",
-    prompt: "הצג לי את פרטי ההורים של התלמיד: ",
-    icon: MessageCircleMore,
-  },
+  { label: "תמונת מצב כללית", prompt: "תן לי תמונת מצב: כמה תלמידים פעילים, כמה מאורסים ומה סך החובות?", icon: Sparkles },
+  { label: "החובות הגדולים", prompt: "מי חמשת התלמידים עם החוב הגדול ביותר, בשקלים ובדולרים?", icon: WalletCards },
+  { label: "תלמידים לפי שיעור", prompt: "כמה תלמידים יש בכל שיעור?", icon: MessageCircleMore },
+  { label: "פרטי תלמיד", prompt: "מה הפרטים של התלמיד ", icon: UserRound },
+  { label: "תשלומי תלמיד", prompt: "מה החיובים והתשלומים האחרונים של ", icon: Search },
 ];
 
 const INITIAL_MESSAGE: ChatEntry = {
   id: "welcome",
   role: "assistant",
-  content: "שלום! איך אפשר לעזור?\nשאלו אותי כל דבר שתרצו לדעת על תלמידים ונתוני המערכת.",
+  content: "שלום. אפשר לשאול על תלמידים, שיעורים, תשלומים וחובות.",
 };
 
 export default function AIAssistantPage() {
@@ -272,7 +258,7 @@ export default function AIAssistantPage() {
               <Sparkles size={18} />
               <div>
                 <h2>אפשר לנסות</h2>
-                <p>בחרו פעולה, השלימו את שם התלמיד ושלחו.</p>
+                <p>בחרו שאלה, השלימו שם אם צריך ושלחו.</p>
               </div>
             </div>
 

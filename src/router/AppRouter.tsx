@@ -217,7 +217,6 @@ function AppRoutes() {
         <Route path="/alumni/:alumniId" element={<AlumniCardPage />} />
         <Route path="/payments" element={<PaymentsPage />} />
         <Route path="/engaged" element={<EngagedPage />} />
-        {/* not in the menu any more (replaced by "מאורסים"); kept reachable by its address */}
         <Route path="/ai" element={<AIAssistantPage />} />
         <Route path="/feedback" element={<FeedbackPage />} />
       </Route>

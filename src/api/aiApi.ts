@@ -31,7 +31,10 @@ export async function askInstitutionAI(
   });
 
   if (error) {
-    throw new Error(error.message || "לא ניתן היה לפנות לעוזר ה-AI.");
+    // the server explains the problem in the response body; error.message is a generic English line
+    const response = (error as { context?: unknown }).context;
+    const body = response instanceof Response ? await response.json().catch(() => null) : null;
+    throw new Error(typeof body?.error === "string" ? body.error : "לא ניתן היה לפנות לעוזר ה-AI. בדקו את החיבור ונסו שוב.");
   }
 
   if (!data || typeof data.answer !== "string") {

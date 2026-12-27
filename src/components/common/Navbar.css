@@ -535,17 +535,27 @@
   }
 }
 
-/* On mid-size screens the feedback item shows only its icon, so the menu doesn't crowd */
-@media (max-width: 1260px) and (min-width: 1025px) {
+/* On mid-size screens the feedback item shows only its icon and the items sit closer,
+   so the menu doesn't crowd the name and the logo */
+@media (max-width: 1460px) and (min-width: 1025px) {
   .navbar-links .navbar-link-compact .navbar-link-label {
     display: none;
   }
+
+  .navbar-links .navbar-link {
+    padding: 7px 9px;
+    gap: 4px;
+  }
 }
 
-@media (max-width: 1260px) and (min-width: 1151px) {
-  .navbar-link {
-    padding: 7px 10px;
-    gap: 4px;
+@media (max-width: 1320px) and (min-width: 1025px) {
+  .navbar-links {
+    gap: 1px;
+  }
+
+  .navbar-links .navbar-link {
+    padding: 7px 6px;
+    font-size: 13px;
   }
 }
 
