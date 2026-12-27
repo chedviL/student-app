@@ -42,7 +42,6 @@ const COLUMNS: ColDef[] = [
   { key: "lastName",      label: "משפחה",       width: 110, editable: true },
   { key: "firstName",     label: "שם",           width: 90,  editable: true },
   { key: "className",     label: "שיעור",        width: 80,  editable: true },
-  { key: "balance",       label: 'מצב שכ"ל',     width: 120 },
   { key: "passportOrId",  label: 'ת"ז',          width: 110, dir: "ltr" },
   { key: "age",           label: "גיל",          width: 56,  editable: true },
   { key: "community",     label: "קהילה",        width: 100, editable: true },
@@ -55,6 +54,7 @@ const COLUMNS: ColDef[] = [
   { key: "city",          label: "עיר",          width: 90,  editable: true },
   { key: "street",        label: "רחוב",         width: 120, editable: true },
   { key: "tuition",       label: 'שכ"ל',         width: 80,  editable: true },
+  { key: "balance",       label: 'מצב שכ"ל',     width: 120 },
   { key: "tuitionRank",   label: "אמצעי",        width: 90,  editable: true },
   // read-only here on purpose: it decides from when a student is billed; changed in the edit page
   { key: "tuitionStartDate", label: "תחילת גבייה", width: 100, dir: "ltr" },
