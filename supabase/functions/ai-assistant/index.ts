@@ -1,6 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { systemPrompt } from "./prompt.ts";
-import { runTool, tools, type Db } from "./tools.ts";
+import { runTool, ToolInputError, tools, type Db } from "./tools.ts";
 
 type ToolCall = { id: string; type: "function"; function: { name: string; arguments: string } };
 type Message = {
@@ -10,8 +10,8 @@ type Message = {
   tool_calls?: ToolCall[];
 };
 
-const MODEL = "gpt-4.1-mini";
-const MAX_STEPS = 6;
+const MODEL = "gpt-4.1";
+const MAX_STEPS = 8;
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
@@ -25,12 +25,12 @@ function env(name: string): string {
   return value;
 }
 
-async function askModel(messages: Message[], allowTools: boolean): Promise<Message> {
+async function askModel(messages: Message[], toolChoice: "required" | "auto" | "none"): Promise<Message> {
   const response = await fetch("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: { Authorization: `Bearer ${env("OPENAI_API_KEY")}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: MODEL, temperature: 0.1, store: false, messages, tools, tool_choice: allowTools ? "auto" : "none",
+      model: MODEL, temperature: 0, store: false, messages, tools, tool_choice: toolChoice,
     }),
     signal: AbortSignal.timeout(40_000),
   });
@@ -47,7 +47,7 @@ async function callTool(db: Db, call: ToolCall): Promise<Message> {
     result = await runTool(db, call.function.name, JSON.parse(call.function.arguments || "{}"));
   } catch (error) {
     console.error("ai-assistant tool:", call.function.name, error);
-    result = { error: "הנתון לא נקרא" };
+    result = { error: error instanceof ToolInputError || error instanceof SyntaxError ? error.message : "קריאת הנתון נכשלה" };
   }
   return { role: "tool", tool_call_id: call.id, content: JSON.stringify(result) };
 }
@@ -82,8 +82,10 @@ Deno.serve(async (req) => {
     const messages: Message[] = [{ role: "system", content: systemPrompt(today) }, ...conversation];
 
     for (let step = 1; step <= MAX_STEPS; step += 1) {
-      // the last step must be an answer, so a long search never ends with nothing
-      const reply = await askModel(messages, step < MAX_STEPS);
+      // First step: the AI must look something up, or state that no data is needed. Left to
+      // itself it sometimes answered a follow-up question with an invented detail.
+      // Last step: it must answer, so a long search never ends with nothing.
+      const reply = await askModel(messages, step === 1 ? "required" : step < MAX_STEPS ? "auto" : "none");
       messages.push(reply);
       if (!reply.tool_calls?.length) {
         const answer = (reply.content ?? "").trim();
